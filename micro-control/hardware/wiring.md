@@ -5,6 +5,7 @@
 > **机上組み立てガイド(1灯)**: [single-lamp-build.html](single-lamp-build.html) — ブレッドボード可否の区分(信号=可/電力=禁止)・監視タップのブレッドボード配置・組立手順。生成元は [gen_single_lamp_build.py](gen_single_lamp_build.py)
 > **ユニバーサル基板集約図(1灯・恒久用)**: [single-lamp-board.html](single-lamp-board.html) — 基板に載せる範囲(端子台・監視タップ・BTS6143D・ESP)と外置き(リレー・DCDC)の区分。生成元は [gen_single_board.py](gen_single_board.py)
 > **最小構成8ch(ぐるぐる点灯の初回実験)**: [minimal-chase-8ch.html](minimal-chase-8ch.html) — ハイビーム・ウィンカー4灯・バックランプの8chをESP1台+BTS6143D×8で回す差し替え式の仮設構成。リレー・CAN・DCDC・監視タップなし。生成元は [gen_minimal_chase.py](gen_minimal_chase.py)
+> **GND側調光(D4184)の前後構成方針**: [lowside-front-rear-plan.md](lowside-front-rear-plan.md) — リア作成済み・フロントも同方式・前後は私設CAN(Cat6でGND/5Vも送る)。GNDの2系統分離ルールを含む
 > 以下の本文は動作確認済みのCH1(フォグ×BTS7960)構成の記録。
 
 ```
