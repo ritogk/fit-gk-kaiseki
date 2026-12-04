@@ -35,7 +35,7 @@ th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertica
 <p>
 <span class="lg" style="background:var(--pw)"></span>12V(ヒューズ後)
 <span class="lg" style="background:var(--gnd)"></span>ランプ戻り・バッテリー−
-<span class="lg" style="background:var(--sig)"></span>ESPの信号(TRIG)
+<span class="lg" style="background:var(--sig)"></span>ESPの信号(緑端子 PWM)
 <span class="lg" style="background:#748ffc"></span>ESPのGND(車とは別)
 </p>
 
@@ -92,38 +92,46 @@ th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertica
   <!-- ===== D4184 board L ===== -->
   <rect class="brd" x="360" y="290" width="200" height="140" rx="10"/>
   <text class="t" x="370" y="312">D4184基板 L</text>
-  <text class="pin" x="508" y="312">OUT−</text>
+  <text class="pin" x="508" y="312">青 LOAD</text>
   <!-- mosfet -->
   <path class="w sw" d="M500 300 V330 H486 M486 326 V374 M478 334 V366 M486 370 H500 V420"/>
   <path class="w sw" d="M478 350 H440"/>
   <polygon points="490,350 500,344 500,356" fill="var(--sw)"/>
   <text class="s" x="508" y="356">MOSFET</text>
-  <text class="pin" x="508" y="422">VIN−</text>
+  <text class="pin" x="508" y="422">青 −</text>
   <!-- opto -->
   <rect class="opto" x="378" y="334" width="62" height="52" rx="6"/>
   <text class="s" x="384" y="356">フォト</text>
   <text class="s" x="384" y="374">カプラ</text>
   <path class="w sigw" d="M395 386 V430"/>
   <path class="w sgnd" d="M425 386 V430"/>
-  <text class="pin" x="370" y="424" style="fill:var(--sig)">TRIG</text>
-  <text class="pin" x="430" y="424" style="fill:#4c6ef5">GND</text>
+  <text class="pin" x="370" y="424" style="fill:var(--sig)">緑 PWM</text>
+  <text class="pin" x="430" y="424" style="fill:#4c6ef5">緑 GND</text>
 
   <!-- ===== D4184 board R ===== -->
   <rect class="brd" x="650" y="290" width="200" height="140" rx="10"/>
   <text class="t" x="660" y="312">D4184基板 R</text>
-  <text class="pin" x="798" y="312">OUT−</text>
+  <text class="pin" x="798" y="312">青 LOAD</text>
   <path class="w sw" d="M790 300 V330 H776 M776 326 V374 M768 334 V366 M776 370 H790 V420"/>
   <path class="w sw" d="M768 350 H730"/>
   <polygon points="780,350 790,344 790,356" fill="var(--sw)"/>
   <text class="s" x="798" y="356">MOSFET</text>
-  <text class="pin" x="798" y="422">VIN−</text>
+  <text class="pin" x="798" y="422">青 −</text>
   <rect class="opto" x="668" y="334" width="62" height="52" rx="6"/>
   <text class="s" x="674" y="356">フォト</text>
   <text class="s" x="674" y="374">カプラ</text>
   <path class="w sigw" d="M685 386 V430"/>
   <path class="w sgnd" d="M715 386 V430"/>
-  <text class="pin" x="660" y="424" style="fill:var(--sig)">TRIG</text>
-  <text class="pin" x="720" y="424" style="fill:#4c6ef5">GND</text>
+  <text class="pin" x="660" y="424" style="fill:var(--sig)">緑 PWM</text>
+  <text class="pin" x="720" y="424" style="fill:#4c6ef5">緑 GND</text>
+
+  <!-- ===== 12V -> board + (gate drive) ===== -->
+  <path class="w pw" d="M640 90 V320 H560"/>
+  <circle class="dotp" cx="640" cy="90" r="5"/>
+  <text class="pin" x="566" y="314" style="fill:var(--pw)">青 ＋</text>
+  <path class="w pw" d="M790 90 H940 V320 H850"/>
+  <circle class="dotp" cx="790" cy="90" r="5"/>
+  <text class="pin" x="856" y="314" style="fill:var(--pw)">青 ＋</text>
 
   <!-- ===== VIN- -> battery - rail ===== -->
   <path class="w gndw" d="M500 420 V480"/>
@@ -164,16 +172,17 @@ th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertica
 <table>
 <tr><th>どこから</th><th>どこへ</th><th>電線</th></tr>
 <tr><td>バッテリー＋</td><td>ヒューズ5A → 左右テールの①</td><td>0.5sq以上(テールは1灯1A未満と推測)</td></tr>
-<tr><td>左テールの③</td><td>D4184基板 L の OUT−</td><td>0.5sq以上</td></tr>
-<tr><td>右テールの③</td><td>D4184基板 R の OUT−</td><td>0.5sq以上</td></tr>
-<tr><td>基板L・基板R の VIN−</td><td>バッテリー−</td><td>0.5sq以上</td></tr>
-<tr><td>ESP32 GPIO6 / GPIO4</td><td>基板L / 基板R の TRIG</td><td>ジャンパー線</td></tr>
-<tr><td>ESP32 GND</td><td>基板L・基板R の TRIG側 GND</td><td>ジャンパー線</td></tr>
+<tr><td>ヒューズ5Aの後</td><td>基板L・基板R の青端子 ＋</td><td>0.5sq以上</td></tr>
+<tr><td>左テールの③</td><td>基板L の青端子 LOAD</td><td>0.5sq以上</td></tr>
+<tr><td>右テールの③</td><td>基板R の青端子 LOAD</td><td>0.5sq以上</td></tr>
+<tr><td>基板L・基板R の青端子 −</td><td>バッテリー−</td><td>0.5sq以上</td></tr>
+<tr><td>ESP32 GPIO6 / GPIO4</td><td>基板L / 基板R の緑端子 PWM</td><td>ジャンパー線</td></tr>
+<tr><td>ESP32 GND</td><td>基板L・基板R の緑端子 GND</td><td>ジャンパー線</td></tr>
 </table>
-<p>基板のVIN＋・OUT＋は使いません。ランプの＋はヒューズから直接つなぎます。</p>
+<p>基板の端子は、緑2つ(PWM・GND)がESP側、青3つ(＋・LOAD・−)が車の12V側です。青の＋にもヒューズ後の12Vをつなぎます。基板はフォトカプラの先でMOSFETを動かす電源を、この＋から取るためです(推測)。</p>
 
 <h2>動かし方と注意</h2>
 <p>ファームはhibeam_liveをそのまま使います。GPIO4が画面の1ch目(右)、GPIO6が2ch目(左)で、どちらもHIGHで基板が閉じて点灯します。起動時は両ピンLOWなので、ESPを差しても消灯のままです。</p>
-<p>ESPのGNDとバッテリー−を分けてよいのは、D4184基板のTRIG側と出力側がフォトカプラで分かれているためです(推測)。組む前に、基板のTRIG側GNDとVIN−のあいだに導通がないことをテスターで確かめてください。</p>
+<p>ESPのGNDとバッテリー−を分けてよいのは、D4184基板の緑端子側と青端子側がフォトカプラで分かれているためです(推測)。組む前に、基板の緑GNDと青−のあいだに導通がないことをテスターで確かめてください。</p>
 <p>③がGNDであることは、まだ推測です。最初はlamp-liveで100%を出して点灯を確かめ、その後に調光を試します。フォトカプラは速い入り切りが苦手なので、1000Hzで低い%が効かない・ちらつく場合は、周波数を200〜500Hzへ下げて比べます(推測)。</p>
 </main></body></html>

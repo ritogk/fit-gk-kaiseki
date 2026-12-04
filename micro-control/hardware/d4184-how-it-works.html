@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D4184基板の動き方</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --sub:#6b7280; --blue:#1c7ed6; }
+body { margin:0; background:#f4f5f7; color:#1c2430; font-family:-apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:960px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; margin:8px 0; }
+p { line-height:1.7; margin:8px 0; }
+.card { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; }
+svg { width:100%; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; }
+.t { font-weight:700; font-size:15px; } .s { font-size:12px; fill:var(--sub); } .pin { font-size:12px; font-weight:700; }
+.w { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.flow { fill:none; stroke:#fff; stroke-width:2; stroke-dasharray:5 11; stroke-linecap:round; }
+.ctl { display:flex; flex-wrap:wrap; gap:14px 24px; align-items:center; margin:12px 0; }
+.ctl label { font-size:14px; }
+input[type=range] { width:220px; vertical-align:middle; }
+.st { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+.st div { border:1px solid #dde1e6; border-radius:8px; padding:8px; font-size:13px; text-align:center; background:#fafbfc; }
+.st b { display:block; font-size:15px; margin-top:2px; }
+.on { background:#fff3bf !important; border-color:#f08c00 !important; }
+#msg { font-weight:700; color:var(--pw); min-height:1.7em; }
+@media (max-width:600px) { .st { grid-template-columns:repeat(2,1fr); } }
+</style></head><body><main>
+<h1>D4184基板の動き方(スローモーション)</h1>
+<p>ESPのPWMは基板の中で光に変わり、光を受けた側が青＋の12VでMOSFETを閉じます。MOSFETが閉じているあいだだけ、ランプの電流がLOADから−へ流れます。</p>
+
+<div class="ctl">
+  <label>明るさ(PWMのON時間) <input id="duty" type="range" min="0" max="100" value="50"> <b id="dv">50%</b></label>
+  <label><input id="plus" type="checkbox" checked> 青＋に12Vをつなぐ</label>
+  <label><input id="slow" type="checkbox" checked> スローで見る</label>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 900 500" role="img" aria-label="D4184基板の動作アニメーション">
+  <!-- board -->
+  <rect x="220" y="110" width="460" height="340" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <line x1="400" y1="110" x2="400" y2="450" stroke="#868e96" stroke-width="2" stroke-dasharray="6 6"/>
+  <text class="t" x="232" y="134" style="fill:var(--sig)">緑側(ESPの信号)</text>
+  <text class="t" x="412" y="134" style="fill:var(--blue)">青側(車の12V)</text>
+  <text class="s" x="330" y="440">ここは電気がつながっていない</text>
+
+  <!-- ESP -->
+  <rect x="20" y="210" width="120" height="110" rx="10" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2"/>
+  <text class="t" x="52" y="258">ESP32</text>
+  <text class="s" x="34" y="280" id="pwmtxt">PWM: LOW</text>
+
+  <!-- signal wires -->
+  <path class="w" id="sigw" d="M140 240 H330 V250" stroke="#b2f2bb"/>
+  <path class="w" d="M330 280 V290 H140" stroke="#748ffc"/>
+  <rect x="210" y="230" width="20" height="20" fill="#51cf66" stroke="#2b8a3e"/>
+  <rect x="210" y="280" width="20" height="20" fill="#51cf66" stroke="#2b8a3e"/>
+  <text class="pin" x="236" y="230" style="fill:var(--sig)">PWM</text>
+  <text class="pin" x="236" y="314" style="fill:#4c6ef5">GND</text>
+
+  <!-- opto LED -->
+  <circle id="led" cx="330" cy="265" r="16" fill="#dee2e6" stroke="#868e96" stroke-width="2"/>
+  <text class="s" x="300" y="210">LED</text>
+  <!-- light -->
+  <g id="light" opacity="0">
+    <path d="M352 255 H444 M352 265 H444 M352 275 H444" stroke="#f59f00" stroke-width="3" stroke-dasharray="4 6" fill="none" id="rays"/>
+    <polygon points="444,249 456,265 444,281" fill="#f59f00"/>
+  </g>
+  <text class="s" x="372" y="240">光</text>
+  <!-- receiver -->
+  <circle id="rx" cx="470" cy="265" r="16" fill="#dee2e6" stroke="#868e96" stroke-width="2"/>
+  <text class="s" x="492" y="262">受光部</text>
+  <rect x="296" y="218" width="208" height="92" rx="8" fill="none" stroke="#adb5bd" stroke-dasharray="3 4"/>
+  <text class="s" x="300" y="326">フォトカプラ</text>
+
+  <!-- 12V node -->
+  <circle cx="800" cy="50" r="7" fill="var(--pw)"/>
+  <text class="t" x="812" y="46" style="fill:var(--pw)">12V＋</text>
+  <text class="s" x="812" y="62">(ヒューズ後)</text>
+
+  <!-- plus wire -->
+  <path class="w" id="plusA" d="M800 50 H740 V170 H690" stroke="var(--pw)"/>
+  <text id="cut" x="728" y="118" font-size="26" font-weight="700" style="fill:var(--pw)" opacity="0">✕</text>
+  <path class="w" id="plusB" d="M680 170 H470 V249" stroke="var(--pw)"/>
+  <path class="flow" id="fPlus" d="M800 50 H740 V170 H470 V249" opacity="0"/>
+  <rect x="670" y="160" width="20" height="20" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="640" y="158" style="fill:var(--blue)">＋</text>
+
+  <!-- gate wire -->
+  <path class="w" id="gatew" d="M470 281 V345 H548" stroke="#ced4da"/>
+  <path class="flow" id="fGate" d="M470 281 V345 H548" opacity="0"/>
+  <text class="s" x="478" y="364" id="gatetxt">ゲート 0V</text>
+
+  <!-- lamp -->
+  <path class="w" d="M800 50 V156" stroke="var(--pw)"/>
+  <circle id="glow" cx="800" cy="190" r="60" fill="#ffd43b" opacity="0"/>
+  <circle cx="800" cy="190" r="34" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <circle id="bulb" cx="800" cy="190" r="34" fill="#ffd43b" opacity="0"/>
+  <text class="t" x="776" y="195">ランプ</text>
+  <text class="s" x="842" y="160">①</text><text class="s" x="842" y="232">③</text>
+
+  <!-- load path -->
+  <path class="w" d="M800 224 V300 H580 V320" stroke="var(--gnd)"/>
+  <rect x="670" y="290" width="20" height="20" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="630" y="290" style="fill:var(--blue)">LOAD</text>
+
+  <!-- mosfet as switch -->
+  <rect x="530" y="312" width="110" height="68" rx="8" fill="#fff" stroke="#868e96"/>
+  <text class="s" x="592" y="350">MOSFET</text>
+  <line id="arm" x1="580" y1="372" x2="556" y2="328" stroke="#1c2430" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="580" cy="322" r="5" fill="#1c2430"/><circle cx="580" cy="372" r="5" fill="#1c2430"/>
+
+  <path class="w" d="M580 372 V410 H800 V462" stroke="var(--gnd)"/>
+  <rect x="670" y="400" width="20" height="20" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="650" y="398" style="fill:var(--blue)">−</text>
+  <circle cx="800" cy="468" r="7" fill="var(--gnd)"/>
+  <text class="t" x="812" y="474">バッテリー−</text>
+
+  <path class="flow" id="fMain" d="M800 50 V300 H580 V410 H800 V462" opacity="0" style="stroke-width:3"/>
+</svg>
+</div>
+
+<div class="st">
+  <div id="s1">① PWM<b>LOW</b></div>
+  <div id="s2">② 光<b>なし</b></div>
+  <div id="s3">③ ゲート<b>0V</b></div>
+  <div id="s4">④ ランプ電流<b>止まる</b></div>
+</div>
+<p id="msg"></p>
+<p class="s" style="font-size:13px">スローでは1回の入り切りを1.6秒に引き伸ばしています。実際は1秒に1000回入り切りするので、目には点滅ではなく明るさの違いとして見えます。「スローで見る」を外すと、その見え方になります。</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const duty = $('duty'), plus = $('plus'), slow = $('slow');
+const T = 1.6;
+function set(el, on, a, b) { el.classList.toggle('on', on); el.querySelector('b').textContent = on ? a : b; }
+function frame(ms) {
+  const t = ms / 1000, d = duty.value / 100, p = plus.checked, sl = slow.checked;
+  $('dv').textContent = duty.value + '%';
+  const high = sl ? ((t % T) / T) < d : d > 0;
+  const gate = high && p;
+  const level = sl ? (gate ? 1 : 0) : (p ? d : 0);   // lamp brightness seen by eye
+
+  $('pwmtxt').textContent = 'PWM: ' + (sl ? (high ? 'HIGH' : 'LOW') : '1000Hz');
+  $('sigw').setAttribute('stroke', high ? '#2f9e44' : '#b2f2bb');
+  $('led').setAttribute('fill', high ? '#ffa94d' : '#dee2e6');
+  $('light').setAttribute('opacity', high ? 1 : 0);
+  $('rays').setAttribute('stroke-dashoffset', -t * 40);
+  $('rx').setAttribute('fill', high ? '#ffe066' : '#dee2e6');
+
+  $('plusA').setAttribute('opacity', p ? 1 : 0.12);
+  $('plusB').setAttribute('stroke', p ? '#e03131' : '#ced4da');
+  $('cut').setAttribute('opacity', p ? 0 : 1);
+  $('gatew').setAttribute('stroke', gate ? '#f76707' : '#ced4da');
+  $('gatetxt').textContent = gate ? 'ゲート 約6V' : 'ゲート 0V';
+  for (const id of ['fPlus', 'fGate']) { $(id).setAttribute('opacity', gate ? 1 : 0); $(id).setAttribute('stroke-dashoffset', -t * 30); }
+
+  $('arm').setAttribute('x2', gate ? 580 : 556); $('arm').setAttribute('y2', gate ? 322 : 328);
+  $('fMain').setAttribute('opacity', level > 0 ? (sl ? 1 : 0.3 + 0.7 * level) : 0);
+  $('fMain').setAttribute('stroke-dashoffset', -t * 70);
+  $('bulb').setAttribute('opacity', level);
+  $('glow').setAttribute('opacity', level * 0.45);
+
+  set($('s1'), high, sl ? 'HIGH' : '高速でON/OFF', 'LOW');
+  set($('s2'), high, sl ? 'あり' : '高速で点滅', 'なし');
+  set($('s3'), gate, '約6V(＋から)', '0V');
+  set($('s4'), level > 0, sl ? '流れる' : '明るさ ' + Math.round(level * 100) + '%', '止まる');
+  $('msg').textContent = p ? '' : '青＋がないので、光が届いてもゲートに電圧が来ません。MOSFETは開いたままで、ランプは点きません。';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</main></body></html>
