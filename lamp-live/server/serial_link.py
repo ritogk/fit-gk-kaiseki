@@ -1,4 +1,4 @@
-"""ESP32 (hibeam_live) とのシリアル接続。切断されても自動で再接続する。"""
+"""ESP32 (hibeam_live / rear3_live) とのシリアル接続。切断されても自動で再接続する。"""
 import glob
 import re
 import threading
@@ -24,7 +24,7 @@ class SerialLink:
         self.lock = threading.Lock()
         self._stop = False
         self._closing = False
-        self._sent = {"r": None, "l": None}
+        self._sent = dict.fromkeys(config.KEYS)
         self._params = {"f": None, "g": None}
         threading.Thread(target=self._reader, daemon=True).start()
 
@@ -46,7 +46,7 @@ class SerialLink:
         except (serial.SerialException, OSError):
             return False
         self.ser, self.port = s, port
-        self._sent = {"r": None, "l": None}
+        self._sent = dict.fromkeys(config.KEYS)
         self._params = {"f": None, "g": None}
         self.write(f"t{config.RUN_FADE_MS}")
         return True
@@ -86,7 +86,7 @@ class SerialLink:
         m = re.search(r"fade=(\d+)ms", line)
         if m and not self._closing and int(m.group(1)) != config.RUN_FADE_MS:
             self.write(f"t{config.RUN_FADE_MS}")
-            self._sent = {"r": None, "l": None}
+            self._sent = dict.fromkeys(config.KEYS)
             self._params = {"f": None, "g": None}
 
     def write(self, cmd):
@@ -100,9 +100,9 @@ class SerialLink:
                 self._drop()
                 return False
 
-    def set_lr(self, r, l):
-        """変化があったチャンネルだけ送る(0.1%単位)。"""
-        for key, v in (("r", r), ("l", l)):
+    def set_out(self, values):
+        """変化があったチャンネルだけ送る(0.1%単位)。values は config.KEYS と同じ並び。"""
+        for key, v in zip(config.KEYS, values):
             v = round(max(0.0, min(100.0, v)), 1)
             if self._sent[key] != v:
                 if self.write(f"{key}{v:.1f}"):

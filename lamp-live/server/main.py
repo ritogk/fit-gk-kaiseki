@@ -1,4 +1,4 @@
-"""lamp-live サーバ。画面(WebSocket) → 照明エンジン → シリアル → ESP32 → ハイビーム左右。
+"""lamp-live サーバ。画面(WebSocket) → 照明エンジン → シリアル → ESP32 → 灯具(LAMP_PROFILE で構成を選ぶ)。
 
 起動: lamp-live/run.sh  (http://localhost:8200/)
 """
@@ -38,10 +38,10 @@ async def engine_loop():
     while True:
         now = time.monotonic()
         dt, last = now - last, now
-        r, l = engine.tick(dt)
+        out = engine.tick(dt)
         if link:
             await asyncio.to_thread(link.set_params, engine.pwm_freq, engine.gamma)
-            await asyncio.to_thread(link.set_lr, r, l)
+            await asyncio.to_thread(link.set_out, out)
         await asyncio.sleep(max(0.0, period - (time.monotonic() - now)))
 
 
@@ -76,6 +76,12 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/")
 def index():
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/config")
+def get_config():
+    return {"profile": config.PROFILE, "title": config.TITLE, "channels": config.CHANNELS,
+            "xy_width": config.XY_WIDTH, "xy_2d": config.XY_2D, "pad_xy": config.PAD_XY, "mirror": config.MIRROR is not None}
 
 
 @app.get("/api/patterns")
