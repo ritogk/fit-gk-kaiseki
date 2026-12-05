@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>左リア3灯 ここまでの切り分け</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --blue:#1c7ed6; --bad:#f76707; --sub:#6b7280; }
+body { margin:0; background:#f4f5f7; color:#1c2430; font-family:-apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; margin:8px 0; }
+h2 { font-size:16px; margin:20px 0 8px; }
+p { line-height:1.7; margin:8px 0; }
+.card { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; }
+svg { width:100%; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; }
+.t { font-weight:700; font-size:15px; } .s { font-size:12px; fill:var(--sub); } .pin { font-size:12px; font-weight:700; fill:var(--blue); }
+.w { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.flow { fill:none; stroke:#fff; stroke-width:2; stroke-dasharray:5 11; animation:mv 0.8s linear infinite; }
+@keyframes mv { to { stroke-dashoffset:-16; } }
+.blink { animation:bl 2s steps(1) infinite; }
+@keyframes bl { 50% { opacity:0; } }
+table { border-collapse:collapse; width:100%; background:#fff; font-size:14px; }
+th, td { border:1px solid #dde1e6; padding:8px; text-align:left; vertical-align:top; }
+th { background:#f1f3f5; }
+.ok { color:#2b8a3e; font-weight:700; } .ng { color:var(--bad); font-weight:700; } .q { color:#5c7cfa; font-weight:700; }
+pre { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; font-size:14px; line-height:1.6; overflow-x:auto; }
+</style></head><body><main>
+<h1>左リア3灯 ここまでの切り分け(2026-12-05)</h1>
+<p>ESPのGPIO4・5・6と、D4184基板はどれも正常です。残る原因は配線で、基板を通らずに電源の−へ戻る「抜け道」があるランプは、信号に関係なく点きっぱなしになります。抜け道の正体は、テールユニット内の共通−が電源の−につながっていることだと推測しています。</p>
+
+<div class="card">
+<svg viewBox="0 0 960 470" role="img" aria-label="現状と本来の配線の比較">
+  <!-- ===== left: now ===== -->
+  <text class="t" x="20" y="24" style="fill:var(--bad)">いま起きていること(推測)</text>
+  <!-- 12V rail -->
+  <path class="w" d="M30 60 H450" stroke="var(--pw)"/>
+  <text class="t" x="34" y="52" style="fill:var(--pw)">12V＋(ヒューズ後)</text>
+  <!-- battery - rail -->
+  <path class="w" d="M30 430 H450" stroke="var(--gnd)"/>
+  <text class="t" x="34" y="455">電源の−</text>
+
+  <!-- lamp A (GPIO4) -->
+  <path class="w" d="M150 60 V108" stroke="var(--pw)"/>
+  <circle cx="150" cy="135" r="46" fill="#ffd43b" opacity="0.5" class="blink"/>
+  <circle cx="150" cy="135" r="26" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <circle cx="150" cy="135" r="26" fill="#ffd43b" class="blink"/>
+  <text class="t" x="126" y="140">4の灯</text>
+  <text class="s" x="182" y="118">点滅する</text>
+  <path class="w" d="M150 161 V240" stroke="var(--gnd)"/>
+  <!-- board 4 -->
+  <rect x="100" y="240" width="100" height="110" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="112" y="262">基板(4)</text>
+  <text class="pin" x="108" y="290">LOAD</text>
+  <text class="pin" x="108" y="336">−</text>
+  <path class="w" d="M150 350 V430" stroke="var(--gnd)"/>
+  <path class="flow blink" d="M150 60 V430"/>
+  <!-- ESP -->
+  <rect x="20" y="270" width="56" height="50" rx="6" fill="#e7f5ff" stroke="var(--blue)" stroke-width="2"/>
+  <text class="pin" x="30" y="300" style="fill:var(--blue)">ESP</text>
+  <path class="w" d="M76 295 H100" stroke="var(--sig)"/>
+  <text class="s" x="40" y="340">GPIO4のみ</text>
+
+  <!-- lamp B (steady) -->
+  <path class="w" d="M340 60 V108" stroke="var(--pw)"/>
+  <circle cx="340" cy="135" r="46" fill="#ffd43b" opacity="0.5"/>
+  <circle cx="340" cy="135" r="26" fill="#ffd43b" stroke="#b08900" stroke-width="3"/>
+  <text class="t" x="310" y="140">もう1灯</text>
+  <text class="s" x="372" y="104">点きっぱなし</text>
+  <!-- unplugged to board B -->
+  <path class="w" d="M340 161 V200" stroke="var(--gnd)"/>
+  <text x="328" y="222" font-size="24" font-weight="700" style="fill:var(--pw)">✕</text>
+  <text class="s" x="356" y="216">LOADから抜いた</text>
+  <rect x="290" y="240" width="100" height="110" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="302" y="262">基板(他)</text>
+  <text class="pin" x="298" y="290">LOAD</text>
+  <text class="pin" x="298" y="336">−</text>
+  <text class="s" x="298" y="372">緑は未接続</text>
+  <circle cx="378" cy="252" r="6" fill="var(--pw)"/>
+  <text class="s" x="300" y="388">赤LED=12V側の表示</text>
+  <path class="w" d="M340 350 V430" stroke="var(--gnd)"/>
+  <!-- bypass -->
+  <path class="w" d="M340 180 H430 V430" stroke="var(--bad)" stroke-dasharray="10 6"/>
+  <path class="flow" d="M340 60 V180 H430 V430"/>
+  <text class="t" x="356" y="174" style="fill:var(--bad)">抜け道</text>
+  <text class="s" x="402" y="300" transform="rotate(90 402 300)">テールユニット内の共通−(推測)</text>
+
+  <!-- divider -->
+  <line x1="480" y1="10" x2="480" y2="460" stroke="#dde1e6" stroke-width="2"/>
+
+  <!-- ===== right: correct ===== -->
+  <text class="t" x="500" y="24" style="fill:var(--sig)">本来の姿</text>
+  <path class="w" d="M510 60 H940" stroke="var(--pw)"/>
+  <text class="t" x="514" y="52" style="fill:var(--pw)">12V＋(ヒューズ後)</text>
+  <path class="w" d="M510 430 H940" stroke="var(--gnd)"/>
+  <text class="t" x="514" y="455">電源の−</text>
+
+    </g>
+  <!-- three channels -->
+  <!-- ch4 -->
+  <path class="w" d="M590 60 V108" stroke="var(--pw)"/>
+  <circle cx="590" cy="135" r="24" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <text class="t" x="560" y="140" font-size="13">ウィンカー</text>
+  <text class="s" x="560" y="176">ハロゲン</text>
+  <path class="w" d="M590 159 V240" stroke="var(--gnd)"/>
+  <rect x="545" y="240" width="90" height="110" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="556" y="262">GPIO4</text>
+  <text class="pin" x="553" y="290">LOAD</text><text class="pin" x="553" y="336">−</text>
+  <path class="w" d="M590 350 V430" stroke="var(--gnd)"/>
+  <!-- ch5 -->
+  <path class="w" d="M725 60 V108" stroke="var(--pw)"/>
+  <circle cx="725" cy="135" r="24" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <text class="t" x="704" y="140" font-size="13">バック</text>
+  <text class="s" x="710" y="176">LED</text>
+  <path class="w" d="M725 159 V240" stroke="var(--gnd)"/>
+  <rect x="680" y="240" width="90" height="110" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="691" y="262">GPIO5</text>
+  <text class="pin" x="688" y="290">LOAD</text><text class="pin" x="688" y="336">−</text>
+  <path class="w" d="M725 350 V430" stroke="var(--gnd)"/>
+  <!-- ch6 -->
+  <path class="w" d="M860 60 V108" stroke="var(--pw)"/>
+  <circle cx="860" cy="135" r="24" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <text class="t" x="839" y="140" font-size="13">テール</text>
+  <text class="s" x="845" y="176">LED</text>
+  <path class="w" d="M860 159 V240" stroke="var(--gnd)"/>
+  <rect x="815" y="240" width="90" height="110" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="826" y="262">GPIO6</text>
+  <text class="pin" x="823" y="290">LOAD</text><text class="pin" x="823" y="336">−</text>
+  <path class="w" d="M860 350 V430" stroke="var(--gnd)"/>
+  <text class="s" x="520" y="400">各灯の−は自分の基板のLOADだけへ。</text>
+  <text class="s" x="520" y="416">ランプの−が電源の−に直接触れる道は作らない。</text>
+</svg>
+</div>
+
+<h2>次にやること</h2>
+<pre>常時点灯の灯(緑PWM・GND未接続、LOADも抜いた)
+└─ 12Vを切り、テスター導通モードで「ランプの−側」と「電源の−」を測る
+   ├─ 導通あり → その線が抜け道
+   │  └─ テールユニットのカプラで共通−のピンを探し、電源の−から外す
+   │     └─ 外したあと、各灯の−を自分の基板のLOADへつなぐ
+   └─ 導通なし → ランプの＋と−を取り違えている可能性(推測)
+      └─ 球ごとに＋/−を1本ずつテスターで確かめる</pre>
+
+<h2>ここまでに確かめたこと</h2>
+<table>
+<tr><th>項目</th><th>結果</th><th>根拠</th></tr>
+<tr><td>ESPのGPIO4・5・6</td><td class="ok">正常</td><td>バックの基板と線を差し替えると、どのピンでも光った</td></tr>
+<tr><td>D4184基板(焦げた1枚を含む)</td><td class="ok">全部動く</td><td>1枚ずつつないで点灯を確認</td></tr>
+<tr><td>3枚同時で1灯しか光らない</td><td class="ng">配線が原因</td><td>ピンも基板も単体では正常なため</td></tr>
+<tr><td>緑未接続・LOAD抜きで点きっぱなしの灯</td><td class="ng">抜け道あり</td><td>基板を通らずに−へ戻る道がある。共通−が疑わしい(推測)</td></tr>
+<tr><td>基板の赤LED</td><td class="q">12V側の表示</td><td>緑を何もつないでいなくても光る(推測)。信号の確認には使えない</td></tr>
+<tr><td>ウィンカー</td><td class="q">ハロゲン</td><td>PWM調光せず、0%か100%だけで使う</td></tr>
+<tr><td>ヒューズ</td><td class="ng">15Aは大きすぎ</td><td>試験中は3A(なければ5Aまで)</td></tr>
+<tr><td>煙</td><td class="q">原因未特定</td><td>基板は生きているので、線か端子の発熱と推測</td></tr>
+</table>
+</main></body></html>

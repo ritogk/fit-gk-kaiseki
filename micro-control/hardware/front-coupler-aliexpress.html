@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フロントカプラー照合</title>
+<style>
+:root { --bg:#fafafa; --fg:#1d232b; --muted:#5b6673; --card:#fff; --line:#d7dde4; --ok:#1d7a3e; --ng:#b3261e; --warn:#8a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14181d; --fg:#e6eaef; --muted:#9aa6b2; --card:#1d232b; --line:#33404d; --ok:#5fcf86; --ng:#ff8a80; --warn:#f0b64a; } }
+:root[data-theme="dark"] { --bg:#14181d; --fg:#e6eaef; --muted:#9aa6b2; --card:#1d232b; --line:#33404d; --ok:#5fcf86; --ng:#ff8a80; --warn:#f0b64a; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.75 -apple-system, "Hiragino Sans", sans-serif; }
+main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:32px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+.sub { color:var(--muted); font-size:13px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+.imgs { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+.imgs figure { margin:0; flex:1 1 220px; max-width:300px; }
+.imgs img { width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+.wide img { max-width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+figcaption { font-size:12px; color:var(--muted); }
+.tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:99px; border:1px solid currentColor; margin-right:6px; }
+.ok { color:var(--ok); } .ng { color:var(--ng); } .warn { color:var(--warn); }
+table { border-collapse:collapse; width:100%; font-size:14px; } th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+.scroll { overflow-x:auto; }
+a { color:inherit; }
+</style>
+</head>
+<style>
+.cmp { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+.cmp figure { margin:0; flex:1 1 180px; max-width:230px; }
+.cmp img { width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+.car { outline:3px solid var(--warn); }
+</style>
+</head>
+<body>
+<main>
+<h1>フィットGK フロントウインカー・ビーム ランプに挿すメスカプラー AliExpress照合</h1>
+<p class="sub">2026-12-05 調査。価格はAliExpressの同日表示(名古屋宛・円、送料無料)。実車写真は2026-12-05撮影。</p>
+
+<p>ウインカーとビームのカプラーは、どちらも住友電装のHX 040シリーズ2極(防水)だと判断しました。このシリーズは外形が同じで、差し込み口の中のキー(リブと溝)の位置だけが違う3種類(上・中・下)があり、相手と同じ種類でないと挿さりません。ランプ側はオスなので、それに挿すメス(車体側と同じ物)を買います。ビームは「上」(メス6189-6905)、ウインカーは「下」(メス6189-0891)の可能性が高いと判断しました。ただし、ウインカーは写真からキー位置を読み取れず、色だけで判断しています。</p>
+
+<div class="wide"><img src="img/front-coupler/compare-2rows.jpg" alt="実車と候補の比較(2行)"></div>
+<div class="scroll"><table>
+<tr><th>用途</th><th>候補(画像の中央列)</th><th>店・商品ページ</th><th>価格</th></tr>
+<tr><td>ウインカー</td><td>メス 矢崎7287-8642-40(灰・白インサート)。商品ページの種類名は「Male Connector Set」だが写真はメス</td><td><a href="https://ja.aliexpress.com/item/1005008876978240.html">CARYIYOU Store<br>https://ja.aliexpress.com/item/1005008876978240.html</a><br>別店: <a href="https://ja.aliexpress.com/item/1005008889217414.html">Aiwanon「2Pin Female」302円+送料485円</a></td><td>427円・1,500円以上で送料無料</td></tr>
+<tr><td>ビーム</td><td>メス 6189-6905「1 x female」(黒)</td><td><a href="https://ja.aliexpress.com/item/1005007384874016.html">Xinshui Store<br>https://ja.aliexpress.com/item/1005007384874016.html</a></td><td>312円(初回179円)・送料無料</td></tr>
+</table></div>
+<p class="sub">ウインカーは当初のHX040(6189-0891)ではなく、差し込み口の内側の突起と白いインサートの4つの窓が一致する矢崎7287-8642-40に変更しました。Aiwanonの商品では、相手のオスがホンダの電球ソケット一体型として写っています。2026-12-05 にカートへ追加済みです(7287-8642-40を3個、ビーム用を1個)。初回価格の商品は1人1点までのため、3個にするにはカートで数量を変えるか、通常価格で追加します。ウインカー用はホンダのウインカー用と明記された商品ではなく、灰色と品番からの推定です。</p>
+
+<h2>0. 実車写真(2026-12-05)</h2>
+<div class="card">
+<p>車体側のハーネスに付いているのはメス(端子穴が見える面)で、ランプ本体に一体成形されているのがオス(フードの奥に平形の端子が立つ面)です。ランプ側のオスに挿すカプラーが欲しいので、車体側と同じメスを探しました。</p>
+<div class="cmp">
+<figure><img src="img/front-coupler/car-winker-female.jpg" alt="ウインカー車体側メス"><figcaption>ウインカーの車体側メスです。灰色の外枠の中に白いインサートがあります。</figcaption></figure>
+<figure><img src="img/front-coupler/car-beam-female.jpg" alt="ビーム車体側メス"><figcaption>ビームの車体側メスです。黒い外枠の中に白いインサートがあります。</figcaption></figure>
+<figure><img src="img/front-coupler/car-beam-lamp-male.jpg" alt="ビームのランプ側オス"><figcaption>ビームのランプ側オスです。ランプのハウジングに一体で成形されています。</figcaption></figure>
+</div>
+</div>
+
+<h2>1. 見分け方: HX 040 2極は3種類ある</h2>
+<div class="card">
+<p>ホンダ用HX 040 2極を売る店(WEINIDUO AUTOPARTS Store)は、同じ形のメスを「Upper slot」「Middle slot」「Lower slot」の3種類で売り分けています。その商品の明細には、上が6189-6905、下が6189-0891、中が6189-0890と書かれています。住友のカタログ図(Eastern Beaver掲載)では、6189-0891が灰色、6189-0890が黒です。</p>
+<div class="cmp">
+<figure><img src="img/front-coupler/weiniduo-slots.jpg" alt="3種類のスロット"><figcaption>WEINIDUOの商品写真です。左から下(灰色)・中(黒)・上(黒)です。</figcaption></figure>
+<figure><img src="img/front-coupler/catalog-6189-0891.jpg" alt="カタログ 6189-0891"><figcaption>住友カタログ図の6189-0891(下・灰色)です。</figcaption></figure>
+<figure><img src="img/front-coupler/catalog-6189-0890.jpg" alt="カタログ 6189-0890"><figcaption>住友カタログ図の6189-0890(中・黒)です。</figcaption></figure>
+<figure><img src="img/front-coupler/corsa-6188-0590.jpg" alt="6188-0590"><figcaption>オス6188-0590(下)です(Corsa Technic掲載)。フードは角の丸い長方形です。</figcaption></figure>
+</div>
+<div class="scroll">
+<table>
+<tr><th>種類</th><th>メス(車体側)</th><th>オス(ランプ側)</th><th>出典</th></tr>
+<tr><td>上(Upper / up)</td><td>6189-6905 黒</td><td>6189-7036 黒</td><td>WEINIDUOの明細、CARYIYOUの商品名</td></tr>
+<tr><td>中(Middle / mid、Center Rib)</td><td>6189-0890 黒</td><td>6188-0589 黒</td><td>YourSpec、Eastern Beaver、Corsa Technic</td></tr>
+<tr><td>下(Lower / bottom、Bottom Rib)</td><td>6189-0891 灰(橙6189-0957もある)</td><td>6188-0590 灰</td><td>YourSpec、Eastern Beaver、Corsa Technic</td></tr>
+</table>
+</div>
+</div>
+
+<h2>2. ビーム: 照合結果</h2>
+<div class="card">
+<p><span class="tag ok">上(6189-6905 / オス6189-7036)の可能性が高い</span>実車のメスは、白いインサートがロックの反対側に寄り、ロック側に広い隙間があります。この並びは「上」のメスと同じで、「中」はインサートが中央、「下」は外形が丸い点で違います。実車写真はロックが下に来る向きで撮られているので、商品写真とは上下が逆です。</p>
+<div class="cmp">
+<figure><img class="car" src="img/front-coupler/car-beam-female-face.jpg" alt="実車ビームメス拡大"><figcaption>実車のメス(拡大)です。ロック(下側の縦スリット)の反対側にインサートが寄っています。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-up-female.jpg" alt="上メス"><figcaption>上のメスです。インサートがロックの反対側(下)に寄り、ロック側の隙間に赤いパッキンが見えます。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-mid-female.jpg" alt="中メス"><figcaption>中のメスです。インサートがほぼ中央にあり、外形が丸みを帯びています。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-bottom-female-black.jpg" alt="下メス"><figcaption>下のメスです。外形の下側が丸く、実車の角ばった外形と違います。</figcaption></figure>
+</div>
+<div class="cmp">
+<figure><img class="car" src="img/front-coupler/car-beam-lamp-male-face.jpg" alt="実車ランプ側オス"><figcaption>実車のランプ側オスです。角の丸い長方形のフードの奥に、平形の端子が2本あります。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-up-male.jpg" alt="上オス"><figcaption>上のオス(6189-7036)です。</figcaption></figure>
+<figure><img src="img/front-coupler/caryiyou-up-mf.jpg" alt="CARYIYOU 上 オスメス"><figcaption>CARYIYOUの6189-7036 / 6189-6905です。左のメスは白いインサートで、実車と同じ色です。</figcaption></figure>
+<figure><img src="img/front-coupler/caryiyou-up-male-wire.jpg" alt="CARYIYOU 上オス電線付き"><figcaption>CARYIYOUの上オス・電線15cm付きです。</figcaption></figure>
+</div>
+<div class="scroll">
+<table>
+<tr><th>観点</th><th>実車</th><th>上(6189-6905)</th><th>判定</th></tr>
+<tr><td>ピン数</td><td>2極・横並び</td><td>2極・横並び</td><td class="ok">一致</td></tr>
+<tr><td>外枠の色</td><td>黒</td><td>黒</td><td class="ok">一致</td></tr>
+<tr><td>外形</td><td>角ばった箱形</td><td>角ばった箱形(中・下は丸み)</td><td class="ok">一致</td></tr>
+<tr><td>インサートの位置</td><td>ロックの反対側に寄る</td><td>ロックの反対側に寄る(中は中央)</td><td class="ok">一致</td></tr>
+<tr><td>インサートの色</td><td>白</td><td>白(CARYIYOU)、灰白(yaner)</td><td class="ok">一致</td></tr>
+<tr><td>オスのフード内のキー</td><td>写真では見えない</td><td>見えない</td><td class="warn">未確認</td></tr>
+</table>
+</div>
+</div>
+
+<h2>3. ウインカー: 照合結果</h2>
+<div class="card">
+<p><span class="tag warn">下(6189-0891 / オス6188-0590)の可能性が高い・キーは未確認</span>3種類のうち灰色で作られているのは「下」の6189-0891だけで、WEINIDUOの写真でも灰色は「Lower slot」です。そのため色からは「下」と判断しました。ただし、実車写真ではインサートの上側に隙間があり、ビームと同じ「上」の並びにも見えます。写真の角度で隙間の見え方が変わるので、キー位置は確定できません。</p>
+<div class="cmp">
+<figure><img class="car" src="img/front-coupler/car-winker-female-face.jpg" alt="実車ウインカーメス拡大"><figcaption>実車のメス(拡大)です。灰色の外枠、上辺左にロックの切り欠き、白いインサートです。</figcaption></figure>
+<figure><img src="img/front-coupler/weiniduo-slots-faces.jpg" alt="3種類の差し込み面"><figcaption>WEINIDUOの3種類の差し込み面です。左の灰色が「下」です。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-bottom-female-orange.jpg" alt="下メス 橙"><figcaption>下のメス(橙)です。インサートは白です。</figcaption></figure>
+<figure><img src="img/front-coupler/yaner-bottom-male-orange.jpg" alt="下オス 橙"><figcaption>下のオス(橙)です。キーの種類は色ではなく形で決まるので、橙でも灰色の下メスに挿さります(推測)。</figcaption></figure>
+</div>
+<div class="scroll">
+<table>
+<tr><th>観点</th><th>実車</th><th>下(6189-0891)</th><th>判定</th></tr>
+<tr><td>ピン数</td><td>2極・横並び</td><td>2極・横並び</td><td class="ok">一致</td></tr>
+<tr><td>外枠の色</td><td>灰</td><td>灰(カタログ・WEINIDUO)</td><td class="ok">一致</td></tr>
+<tr><td>外形</td><td>上辺が平ら、下の角が丸い</td><td>下側が丸い</td><td class="ok">一致</td></tr>
+<tr><td>インサートの色</td><td>白</td><td>白〜灰白</td><td class="ok">一致</td></tr>
+<tr><td>インサートの位置(キー)</td><td>上側に隙間があるように見える</td><td>写真では判別しにくい</td><td class="warn">未確認</td></tr>
+</table>
+</div>
+</div>
+
+<h2>4. 最安の組み合わせ(メス各3個 = 左右2個+予備1個、2026-12-05)</h2>
+<div class="card">
+<p>ランプ側のオスに挿すのは、車体側と同じメスです。ウインカー用は6189-0891(下)、ビーム用は6189-6905(上)を、送料込みの合計で比べました。どの商品もハウジング・端子2本・防水栓2個の組で、電線は自分で圧着します(電線付きと書いた物を除く)。</p>
+<div class="scroll">
+<table>
+<tr><th>用途</th><th>店・商品</th><th>単価</th><th>送料</th><th>3個の合計</th></tr>
+<tr><td>ウインカー</td><td><a href="https://ja.aliexpress.com/item/1005002410911605.html">CARYIYOU Store</a> Female set(橙)</td><td>305円</td><td>無料</td><td>915円</td></tr>
+<tr><td>ウインカー</td><td><a href="https://ja.aliexpress.com/item/1005013590003522.html">TLNELEC Store</a> female connector(橙)</td><td>39円</td><td>約550円</td><td>約670円</td></tr>
+<tr><td>ウインカー</td><td><a href="https://ja.aliexpress.com/item/1005011635072383.html">Cargry Store</a> 1 Set Female</td><td>46円</td><td>525円(1個時)</td><td>663円〜</td></tr>
+<tr><td>ビーム</td><td><a href="https://ja.aliexpress.com/item/1005007384874016.html">Xinshui Store</a> 1 x female</td><td>312円</td><td>無料</td><td>936円</td></tr>
+<tr><td>ビーム</td><td><a href="https://ja.aliexpress.com/item/1005004154344189.html">CARYIYOU Store</a> Female Connector Set</td><td>330円</td><td>無料</td><td>990円</td></tr>
+<tr><td>ビーム</td><td><a href="https://ja.aliexpress.com/item/1005002849230848.html">PenmenBowmen</a> 2P Female(電線付き)</td><td>138円</td><td>514円(1個時)</td><td>928円〜</td></tr>
+</table>
+</div>
+<p>送料無料の組み合わせでは、ウインカーをCARYIYOU(915円)、ビームをXinshui(936円)で買う合計1,851円が最安です。ウインカーをTLNELECにすると約1,606円まで下がりますが、TLNELECの商品写真には端子が1本しか写っておらず、2本入りかを確認できていません。</p>
+</div>
+
+<h2>5. 未確定の点と確認方法</h2>
+<div class="card">
+<p>ウインカーの種類は、ランプ側オスのフードの中を真正面から撮ると確定できます。キーはフード内側の出っ張り(リブ)で、上・中・下のどこにあるかで種類が決まります。ビームのランプ側オスも、フードの中を正面から撮るとリブの位置で裏付けが取れます。今回のランプ写真は斜めからで、リブは写っていません。</p>
+</div>
+</main>
+</body>
+</html>

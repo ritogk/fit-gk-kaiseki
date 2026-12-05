@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fit GK 灯火シミュレータ</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1d2128; --sub: #6b7380; --line: #e2e5ea;
+    --accent: #2a6df4; --on: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 13px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  #app { display: flex; height: 100vh; }
+  #view { position: relative; flex: 1; min-width: 0; background: #000; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  #tip { position: absolute; pointer-events: none; padding: 4px 8px; border-radius: 6px;
+    background: rgba(0,0,0,.75); color: #fff; font-size: 12px; display: none; white-space: nowrap; }
+  #hint { position: absolute; left: 12px; bottom: 10px; color: rgba(255,255,255,.55); font-size: 11px; }
+  #panel { width: 400px; flex: none; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 14px 16px 24px; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: var(--sub); font-size: 11px; margin-bottom: 10px; }
+  .sec { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .sec h2 { font-size: 12px; margin: 0 0 6px; color: var(--sub); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: #b9c0cb; }
+  button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.warn.active { background: #dc2626; border-color: #dc2626; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .sw.active { box-shadow: 0 0 0 2px var(--accent); }
+  .row { display: grid; grid-template-columns: 26px 92px 1fr 64px; align-items: center; gap: 8px; padding: 3px 0; }
+  .row .tg { width: 22px; height: 22px; border-radius: 50%; padding: 0; background: #e9ecf0; border: none; }
+  .row .nm { font-size: 12px; }
+  .row .nm small { display: block; color: var(--sub); font-size: 10px; line-height: 1.2; }
+  .row .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row .val small { display: block; color: var(--sub); font-size: 10px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  label.chk { font-weight: 400; display: flex; gap: 4px; align-items: center; color: var(--ink); }
+  .speed { display: grid; grid-template-columns: 70px 1fr 64px; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; }
+  .note { color: var(--sub); font-size: 11px; margin-top: 12px; }
+  @media (max-width: 900px) {
+    #app { flex-direction: column; height: auto; }
+    #view { height: 55vh; flex: none; }
+    #panel { width: 100%; border-left: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="tip"></div><div id="hint">ドラッグで回転 / ホイールで拡大 / 灯火クリックでON・OFF</div></div>
+  <aside id="panel">
+    <h1>Fit GK 灯火シミュレータ</h1>
+    <div class="sub">体感% (0〜100) をスライダーで指定し、LED想定で duty = (%/100)<sup>2.2</sup> に変換して光らせます。実車とは接続しません。</div>
+
+    <div class="sec">
+      <h2>表示</h2>
+      <div class="btns" id="modeBtns">
+        <button data-mode="night" class="active">夜</button>
+        <button data-mode="day">昼</button>
+        <span style="width:10px"></span>
+        <span id="colors" class="btns"></span>
+      </div>
+      <div class="btns" id="camBtns" style="margin-top:8px">
+        <button data-cam="fl">斜め前</button><button data-cam="front">正面</button><button data-cam="side">横</button>
+        <button data-cam="rl">斜め後</button><button data-cam="rear">真後ろ</button><button data-cam="top">上</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>演出</h2>
+      <div class="btns" id="patBtns">
+        <button data-pat="hazard">ハザード</button>
+        <button data-pat="turnL">左ウィンカー</button>
+        <button data-pat="turnR">右ウィンカー</button>
+        <button data-pat="chase">ぐるぐる(8灯)</button>
+        <button data-pat="wave">前後ウェーブ</button>
+        <button data-pat="breath">呼吸</button>
+        <button data-pat="strobe">ストロボ</button>
+        <button id="brakeBtn" class="warn">ブレーキ(押す間)</button>
+      </div>
+      <div class="speed"><span>点滅速度</span><input id="bpm" type="range" min="60" max="120" value="85"><span id="bpmVal" style="text-align:right">85回/分</span></div>
+      <div class="speed"><span>演出の速さ</span><input id="spd" type="range" min="-2" max="3" step="0.05" value="0"><span id="spdVal" style="text-align:right">×1.00</span></div>
+      <div class="speed"><span>点の数</span><input id="heads" type="range" min="1" max="4" step="1" value="2"><span id="headsVal" style="text-align:right">2つ</span></div>
+      <div class="speed"><span>尾の長さ</span><input id="tail" type="range" min="0.2" max="3" step="0.1" value="1.2"><span id="tailVal" style="text-align:right">1.2灯</span></div>
+      <div class="sub" id="spdNote" style="margin:2px 0 0">ぐるぐるは 200ms/灯。点滅速度はウィンカー系、演出の速さはそれ以外に効きます。</div>
+      <div class="btns" style="margin-top:8px">
+        <button id="allOn">全点灯</button><button id="allOff">全消灯</button>
+        <button id="showMode">ショー(ポジ+テール)</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>フロント(ESP① 10ch)<label class="chk"><input type="checkbox" id="link" checked>左右連動</label></h2>
+      <div id="rowsF"></div>
+    </div>
+    <div class="sec">
+      <h2>リア(ESP② 7ch + バック)</h2>
+      <div id="rowsR"></div>
+    </div>
+    <div class="note">ボディ形状は寸法(全長3,955・全幅1,695・全高1,525mm)に合わせた簡易モデルで、灯具の形と位置は近似です。チャンネル構成は17ch確定設計に、初回実験(8ch)用のバック左右を加えています。</div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---------------------------------------------------------------- 灯火の定義
+// 座標系: +x = 車の前、+y = 上、+z = 車の右(運転席から見て)。単位 m。
+const GAMMA = 2.2;
+const LAMPS = [
+  { id:'lo_l',   unit:'F', name:'ロービーム', side:'L', emit:0xe8f0ff, lens:0x9aa3ad, note:'現状HID' },
+  { id:'lo_r',   unit:'F', name:'ロービーム', side:'R', emit:0xe8f0ff, lens:0x9aa3ad, note:'現状HID' },
+  { id:'hi_l',   unit:'F', name:'ハイビーム', side:'L', emit:0xeef4ff, lens:0x9aa3ad },
+  { id:'hi_r',   unit:'F', name:'ハイビーム', side:'R', emit:0xeef4ff, lens:0x9aa3ad },
+  { id:'fog_l',  unit:'F', name:'フォグ',     side:'L', emit:0xfff1cc, lens:0xb8bcc2 },
+  { id:'fog_r',  unit:'F', name:'フォグ',     side:'R', emit:0xfff1cc, lens:0xb8bcc2 },
+  { id:'pos_l',  unit:'F', name:'ポジション', side:'L', emit:0xffffff, lens:0xb0b6be },
+  { id:'pos_r',  unit:'F', name:'ポジション', side:'R', emit:0xffffff, lens:0xb0b6be },
+  { id:'wk_fl',  unit:'F', name:'ウィンカー前', side:'L', emit:0xff8a00, lens:0xa89a86 },
+  { id:'wk_fr',  unit:'F', name:'ウィンカー前', side:'R', emit:0xff8a00, lens:0xa89a86 },
+  { id:'tail_l', unit:'R', name:'テール',     side:'L', emit:0xff1a10, lens:0x5a0c0c },
+  { id:'tail_r', unit:'R', name:'テール',     side:'R', emit:0xff1a10, lens:0x5a0c0c },
+  { id:'brk_l',  unit:'R', name:'ブレーキ',   side:'L', emit:0xff0800, lens:0x6a0e0e },
+  { id:'brk_r',  unit:'R', name:'ブレーキ',   side:'R', emit:0xff0800, lens:0x6a0e0e },
+  { id:'wk_rl',  unit:'R', name:'ウィンカー後', side:'L', emit:0xff8a00, lens:0x8a5a3a },
+  { id:'wk_rr',  unit:'R', name:'ウィンカー後', side:'R', emit:0xff8a00, lens:0x8a5a3a },
+  { id:'hms',    unit:'R', name:'ハイマウント', side:'',  emit:0xff0800, lens:0x5a0c0c },
+  { id:'back_l', unit:'R', name:'バック',     side:'L', emit:0xffffff, lens:0xc8ccd2, note:'8ch構成のみ' },
+  { id:'back_r', unit:'R', name:'バック',     side:'R', emit:0xffffff, lens:0xc8ccd2, note:'8ch構成のみ' },
+];
+const lamp = {};      // id -> { def, mat, lights:[{light, k}], pct, last, shown }
+for (const d of LAMPS) lamp[d.id] = { def:d, mat:null, lights:[], pct:0, last:100, shown:0, row:null };
+const pairOf = id => id.endsWith('_l') ? id.slice(0,-2)+'_r' : id.endsWith('_r') ? id.slice(0,-2)+'_l'
+                   : id === 'wk_fl' ? 'wk_fr' : id === 'wk_fr' ? 'wk_fl' : id === 'wk_rl' ? 'wk_rr' : id === 'wk_rr' ? 'wk_rl' : null;
+const duty = pct => Math.pow(pct/100, GAMMA);
+
+// ---------------------------------------------------------------- レンダラ
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
+camera.position.set(5.2, 1.7, -4.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.7, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 2.5; controls.maxDistance = 30;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.9, 0.45, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const hemi = new THREE.HemisphereLight(0xdde8ff, 0x3a3a3a, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 2.5); sun.position.set(6, 10, -4);
+const moon = new THREE.DirectionalLight(0x8aa0ff, 0.25); moon.position.set(-4, 8, 6);
+scene.add(hemi, sun, moon);
+
+// 地面・駐車線・前方の壁(ビームの当たり方を見るため)
+const groundMat = new THREE.MeshStandardMaterial({ color:0x2b2d31, roughness:0.88 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), groundMat);
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+const lineMat = new THREE.MeshStandardMaterial({ color:0xd8d8d0, roughness:0.8 });
+for (const z of [-1.45, 1.45]) {
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.1), lineMat);
+  l.rotation.x = -Math.PI/2; l.position.set(-0.2, 0.003, z); scene.add(l);
+}
+const wall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4, 18), new THREE.MeshStandardMaterial({ color:0x9a9da2, roughness:0.95 }));
+wall.position.set(9, 2, 0); scene.add(wall);
+
+// ---------------------------------------------------------------- 車体
+const bodyMat = new THREE.MeshPhysicalMaterial({ color:0xeeeeea, metalness:0.35, roughness:0.32, clearcoat:1, clearcoatRoughness:0.08 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color:0x0b0f14, metalness:0.2, roughness:0.05, clearcoat:1, side:THREE.DoubleSide });
+const blackMat = new THREE.MeshStandardMaterial({ color:0x111214, roughness:0.45, metalness:0.2 });
+const trimMat  = new THREE.MeshStandardMaterial({ color:0x1a1b1e, roughness:0.7 });
+const chromeMat = new THREE.MeshStandardMaterial({ color:0xd0d4da, metalness:1, roughness:0.15 });
+const clamp01 = v => Math.min(1, Math.max(0, v));
+
+// 平面図での先細り(前後の角を丸める)と、キャビン側面の内倒れ
+const bodyTaper = (x) => 1 - 0.10*clamp01((x-1.15)/0.85)**2 - 0.05*clamp01((-1.45-x)/0.55)**2;
+const cabinTaper = (x, y) => bodyTaper(x) * (1 - 0.15*clamp01((y-0.95)/0.58));
+function warp(geom, fn) {
+  const p = geom.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * fn(p.getX(i), p.getY(i)));
+  p.needsUpdate = true;
+  return geom;
+}
+function extrude(shape, width, bt, bs, taper) {
+  const depth = width - 2*bt;
+  let g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled:true, bevelThickness:bt, bevelSize:bs, bevelSegments:6, curveSegments:40 });
+  g.translate(0, 0, -depth/2);
+  warp(g, taper);
+  return toCreasedNormals(g, Math.PI/5);
+}
+
+// 下半分(ボンネット・ドア・バンパー)。下辺にホイールアーチを切る
+const FX = 1.17, RX = -1.36, ARCH_R = 0.41, ARCH_Y = 0.33, BOT = 0.24;
+const bs = new THREE.Shape();
+bs.moveTo(1.86, BOT);
+bs.quadraticCurveTo(1.96, 0.26, 1.98, 0.40);
+bs.quadraticCurveTo(1.995, 0.58, 1.95, 0.68);
+bs.quadraticCurveTo(1.90, 0.78, 1.72, 0.82);
+bs.quadraticCurveTo(1.40, 0.89, 1.08, 0.96);
+bs.lineTo(-1.70, 1.00);
+bs.quadraticCurveTo(-1.90, 1.00, -1.92, 0.88);
+bs.lineTo(-1.95, 0.50);
+bs.quadraticCurveTo(-1.96, 0.27, -1.84, BOT);
+const aa = Math.asin((BOT-ARCH_Y)/ARCH_R);
+bs.lineTo(RX - ARCH_R*Math.cos(aa), BOT); bs.absarc(RX, ARCH_Y, ARCH_R, Math.PI - aa, aa, true);
+bs.lineTo(FX - ARCH_R*Math.cos(aa), BOT); bs.absarc(FX, ARCH_Y, ARCH_R, Math.PI - aa, aa, true);
+bs.lineTo(1.86, BOT);
+const body = new THREE.Mesh(extrude(bs, 1.69, 0.10, 0.05, (x) => bodyTaper(x)), bodyMat);
+scene.add(body);
+
+// キャビン(ピラー・ルーフ)
+const cs = new THREE.Shape();
+cs.moveTo(1.22, 0.92);
+cs.lineTo(0.06, 1.47);
+cs.quadraticCurveTo(-0.06, 1.53, -0.26, 1.53);
+cs.lineTo(-1.50, 1.52);
+cs.quadraticCurveTo(-1.74, 1.51, -1.78, 1.40);
+cs.lineTo(-1.86, 0.96);
+cs.lineTo(1.22, 0.92);
+const cabin = new THREE.Mesh(extrude(cs, 1.46, 0.12, 0.04, cabinTaper), bodyMat);
+scene.add(cabin);
+
+// ガラス: 傾斜面に沿った薄板を作り、キャビンと同じ内倒れをかける
+function slab(p0, p1, width, off, inward) {
+  const d = new THREE.Vector2(p1[0]-p0[0], p1[1]-p0[1]);
+  const len = d.length(); d.normalize();
+  let n = new THREE.Vector2(d.y, -d.x);
+  const mid = new THREE.Vector2((p0[0]+p1[0])/2, (p0[1]+p1[1])/2);
+  if (n.dot(new THREE.Vector2(mid.x - inward[0], mid.y - inward[1])) < 0) n.negate();
+  const g = new THREE.BoxGeometry(len, 0.006, width);
+  const m = new THREE.Matrix4().makeRotationZ(Math.atan2(n.y, n.x) - Math.PI/2);
+  m.setPosition(mid.x + n.x*off, mid.y + n.y*off, 0);
+  g.applyMatrix4(m);
+  return new THREE.Mesh(warp(g, cabinTaper), glassMat);
+}
+scene.add(slab([1.15, 0.96], [0.12, 1.44], 1.22, 0.045, [-0.3, 1.0]));     // フロントガラス
+scene.add(slab([-1.775, 1.40], [-1.84, 1.06], 1.06, 0.045, [-0.3, 1.0]));  // リアガラス
+
+// サイドウィンドウ(キャビン側面に貼る)
+const winPolys = [
+  [[0.86,1.04],[0.09,1.42],[-0.22,1.45],[-0.22,1.04]],
+  [[-0.30,1.04],[-0.30,1.45],[-1.00,1.45],[-1.10,1.12],[-1.05,1.04]],
+  [[-1.20,1.14],[-1.12,1.44],[-1.56,1.44],[-1.64,1.16]],
+];
+for (const sg of [-1, 1]) for (const poly of winPolys) {
+  const sh = new THREE.Shape(poly.map(([x,y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ShapeGeometry(sh);
+  g.translate(0, 0, sg*0.733);
+  scene.add(new THREE.Mesh(warp(g, cabinTaper), glassMat));
+}
+
+// タイヤ・ホイール
+const tireG = new THREE.CylinderGeometry(0.31, 0.31, 0.20, 40); tireG.rotateX(Math.PI/2);
+const rimG = new THREE.CylinderGeometry(0.21, 0.21, 0.205, 32); rimG.rotateX(Math.PI/2);
+const tireMat = new THREE.MeshStandardMaterial({ color:0x151515, roughness:0.9 });
+const rimMat = new THREE.MeshStandardMaterial({ color:0x9ea3aa, metalness:0.9, roughness:0.3 });
+for (const x of [FX, RX]) for (const sg of [-1, 1]) {
+  const t = new THREE.Mesh(tireG, tireMat); t.position.set(x, 0.31, sg*0.72); scene.add(t);
+  const r = new THREE.Mesh(rimG, rimMat); r.position.set(x, 0.31, sg*0.724); scene.add(r);
+}
+// アーチの奥が透けないように黒い箱で塞ぐ
+for (const x of [FX, RX]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 1.25), trimMat); b.position.set(x, 0.42, 0); scene.add(b); }
+const floor = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 1.5), trimMat); floor.position.set(0, 0.27, 0); scene.add(floor);
+
+// リアスポイラー
+const spoiler = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.05, 1.18, 3, 0.02), bodyMat);
+spoiler.position.set(-1.70, 1.535, 0); spoiler.rotation.z = -0.12; scene.add(spoiler);
+
+// ---------------------------------------------------------------- 車体表面に部品を貼る
+// 車体へレイを飛ばして当たった点と法線を求め、そこに灯具を向けて置く。
+scene.updateMatrixWorld(true);
+const ray = new THREE.Raycaster();
+function stick(from, dir) {
+  ray.set(from, dir.normalize());
+  const hit = ray.intersectObjects([body, cabin], false)[0];
+  if (!hit) return null;
+  return { p: hit.point.clone(), n: hit.face.normal.clone().transformDirection(hit.object.matrixWorld) };
+}
+const fromFront = (y, z) => stick(new THREE.Vector3(6, y, z), new THREE.Vector3(-1, 0, 0));
+const fromRear  = (y, z) => stick(new THREE.Vector3(-6, y, z), new THREE.Vector3(1, 0, 0));
+const fromSide  = (x, y, sg) => stick(new THREE.Vector3(x, y, sg*6), new THREE.Vector3(0, 0, -sg));
+function put(geom, mat, hit, off) {
+  const m = new THREE.Mesh(geom, mat);
+  m.position.copy(hit.p).addScaledVector(hit.n, off);
+  m.lookAt(m.position.clone().add(hit.n));
+  scene.add(m);
+  return m;
+}
+const box = (w, h, t, r = 0.008) => new RoundedBoxGeometry(w, h, t, 2, Math.min(r, t/2 - 0.0005, h/2 - 0.0005));
+const disc = (r, t = 0.012) => { const g = new THREE.CylinderGeometry(r, r, t, 32); g.rotateX(Math.PI/2); return g; };
+
+const pickables = [];
+function lampEl(id, geom, hit, off) {
+  const L = lamp[id];
+  if (!L.mat) L.mat = new THREE.MeshStandardMaterial({ color:L.def.lens, roughness:0.25, metalness:0.25, emissive:L.def.emit, emissiveIntensity:0 });
+  const m = put(geom, L.mat, hit, off);
+  m.userData.lampId = id; pickables.push(m);
+  return m;
+}
+function spot(id, hit, target, angle, k) {
+  const s = new THREE.SpotLight(lamp[id].def.emit, 0, 60, angle, 0.55, 1.6);
+  s.position.copy(hit.p).addScaledVector(hit.n, 0.05);
+  s.target.position.copy(target);
+  scene.add(s, s.target);
+  lamp[id].lights.push({ light:s, k });
+}
+function point(id, hit, k, dist = 3) {
+  const l = new THREE.PointLight(lamp[id].def.emit, 0, dist, 2);
+  l.position.copy(hit.p).addScaledVector(hit.n, 0.08);
+  scene.add(l);
+  lamp[id].lights.push({ light:l, k });
+}
+
+// フロント周り(グリル・ヘッドライト・フォグ・ミラー)
+put(box(0.92, 0.20, 0.03), blackMat, fromFront(0.44, 0), 0.0);
+put(box(0.66, 0.035, 0.02), chromeMat, fromFront(0.665, 0), 0.006);
+put(box(0.33, 0.165, 0.012, 0.004), new THREE.MeshStandardMaterial({ color:0xf2f2ee, roughness:0.5 }), fromRear(0.62, 0), 0.005);
+
+for (const sg of [-1, 1]) {
+  const s = sg < 0 ? 'l' : 'r';
+  // ヘッドライト: 黒いハウジングの上に ロー(外側)・ハイ(内側)・ポジション(上縁の線)・ウィンカー(角)
+  put(box(0.48, 0.21, 0.03, 0.03), blackMat, fromFront(0.745, sg*0.585), 0.0);
+  const hLo = fromFront(0.738, sg*0.665);  lampEl('lo_' + s, disc(0.050), hLo, 0.02);
+  const hHi = fromFront(0.738, sg*0.515);  lampEl('hi_' + s, disc(0.040), hHi, 0.02);
+  spot('lo_' + s, hLo, new THREE.Vector3(hLo.p.x + 10, 0, hLo.p.z + sg*0.6), 0.42, 60);
+  spot('hi_' + s, hHi, new THREE.Vector3(hHi.p.x + 25, 0.9, hHi.p.z), 0.22, 160);
+  const hPos = fromFront(0.786, sg*0.585); lampEl('pos_' + s, box(0.40, 0.016, 0.01, 0.004), hPos, 0.02);
+  point('pos_' + s, hPos, 0.8, 2);
+  const hWk = fromFront(0.74, sg*0.80);    lampEl('wk_f' + s, box(0.07, 0.07, 0.012), hWk, 0.016);
+  point('wk_f' + s, hWk, 2.5, 3.5);
+
+  // フォグ: バンパー下部の左右
+  const hFog = fromFront(0.36, sg*0.62);
+  put(disc(0.075, 0.02), blackMat, hFog, 0.0);
+  lampEl('fog_' + s, disc(0.046), hFog, 0.012);
+  spot('fog_' + s, hFog, new THREE.Vector3(hFog.p.x + 5, 0, hFog.p.z + sg*2.2), 0.95, 18);
+
+  // ドアミラー(ウィンカー付き。前ウィンカーと同じchで光る)
+  const mir = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.10, 0.20, 3, 0.03), bodyMat);
+  mir.position.set(0.92, 1.05, sg*0.82); scene.add(mir);
+  const mWk = { p: new THREE.Vector3(0.986, 1.03, sg*0.84), n: new THREE.Vector3(1, -0.2, sg*0.25).normalize() };
+  lampEl('wk_f' + s, box(0.012, 0.025, 0.14, 0.005), mWk, 0.0).lookAt(mWk.p.clone().add(new THREE.Vector3(0, 1, 0)));
+
+  // リアコンビ: 縦長ハウジングの中に テール(外縁)・ブレーキ・ウィンカー・バック
+  put(box(0.16, 0.32, 0.03, 0.02), new THREE.MeshStandardMaterial({ color:0x1c0405, roughness:0.2 }), fromRear(0.87, sg*0.69), 0.0);
+  const hTail = fromRear(0.87, sg*0.755); lampEl('tail_' + s, box(0.025, 0.28, 0.01, 0.004), hTail, 0.018);
+  point('tail_' + s, hTail, 0.9, 2.5);
+  const hTailS = fromSide(-1.86, 0.87, sg); lampEl('tail_' + s, box(0.10, 0.20, 0.01, 0.004), hTailS, 0.006);
+  const hBrk = fromRear(0.96, sg*0.67);  lampEl('brk_' + s, box(0.09, 0.10, 0.01), hBrk, 0.018);
+  point('brk_' + s, hBrk, 3.0, 3.5);
+  const hRwk = fromRear(0.845, sg*0.67); lampEl('wk_r' + s, box(0.09, 0.06, 0.01), hRwk, 0.018);
+  point('wk_r' + s, hRwk, 2.5, 3.5);
+  const hBk = fromRear(0.765, sg*0.67);  lampEl('back_' + s, box(0.09, 0.05, 0.01), hBk, 0.018);
+  spot('back_' + s, hBk, new THREE.Vector3(hBk.p.x - 4, 0, hBk.p.z), 0.8, 10);
+}
+const hHms = fromRear(1.44, 0); lampEl('hms', box(0.30, 0.028, 0.01, 0.004), hHms, 0.012);
+point('hms', hHms, 1.2, 2.5);
+
+// ---------------------------------------------------------------- 状態とUI
+function setPct(id, pct, { fromUser = false, link = false } = {}) {
+  const L = lamp[id];
+  pct = Math.round(Math.min(100, Math.max(0, pct)));
+  if (pct > 0) L.last = pct;
+  L.pct = pct;
+  if (fromUser && pattern && pattern.ids.includes(id)) stopPattern();
+  if (link && document.getElementById('link').checked) {
+    const p = pairOf(id);
+    if (p) { lamp[p].pct = pct; if (pct > 0) lamp[p].last = pct; syncRow(p); }
+  }
+  syncRow(id);
+}
+function syncRow(id) {
+  const L = lamp[id], r = L.row; if (!r) return;
+  if (+r.range.value !== L.pct) r.range.value = L.pct;
+  r.val.innerHTML = `${L.pct}%<small>duty ${Math.round(duty(L.pct)*100)}%</small>`;
+  const c = '#' + new THREE.Color(L.def.emit).getHexString();
+  r.tg.style.background = L.pct > 0 ? c : '#e9ecf0';
+  r.tg.style.boxShadow = L.pct > 0 ? `0 0 ${4 + L.pct/10}px ${c}` : 'none';
+}
+const toggle = (id, link) => setPct(id, lamp[id].pct > 0 ? 0 : lamp[id].last, { fromUser:true, link });
+
+for (const d of LAMPS) {
+  const row = document.createElement('div'); row.className = 'row';
+  const sideJ = d.side === 'L' ? ' 左' : d.side === 'R' ? ' 右' : '';
+  row.innerHTML = `<button class="tg" title="ON/OFF"></button><span class="nm">${d.name}${sideJ}${d.note ? `<small>${d.note}</small>` : ''}</span><input type="range" min="0" max="100" value="0"><span class="val"></span>`;
+  const L = lamp[d.id];
+  L.row = { tg: row.querySelector('.tg'), range: row.querySelector('input'), val: row.querySelector('.val') };
+  L.row.tg.onclick = () => toggle(d.id, true);
+  L.row.range.oninput = (e) => setPct(d.id, +e.target.value, { fromUser:true, link:true });
+  document.getElementById(d.unit === 'F' ? 'rowsF' : 'rowsR').appendChild(row);
+  syncRow(d.id);
+}
+
+// ボディ色
+const COLORS = [['ホワイト',0xeeeeea],['ブルー',0x1f4f9c],['レッド',0x9a1422],['ブラック',0x15171a],['シルバー',0xb5b9be]];
+const colorsEl = document.getElementById('colors');
+COLORS.forEach(([n, c], i) => {
+  const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' active' : ''); b.title = n;
+  b.style.background = '#' + c.toString(16).padStart(6, '0');
+  b.onclick = () => { bodyMat.color.setHex(c); colorsEl.querySelectorAll('.sw').forEach(x => x.classList.remove('active')); b.classList.add('active'); };
+  colorsEl.appendChild(b);
+});
+
+// 昼夜
+let night = true;
+function setMode(n) {
+  night = n;
+  const bg = new THREE.Color(n ? 0x06080e : 0xcad7e3);
+  scene.background = bg; scene.fog = new THREE.Fog(bg, 25, 90);
+  hemi.intensity = n ? 0.035 : 1.1; sun.intensity = n ? 0 : 2.6; moon.intensity = n ? 0.22 : 0;
+  scene.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = n ? 0.07 : 1.0; });
+  bloom.threshold = n ? 1.0 : 2.5; bloom.strength = n ? 0.55 : 0.3; bloom.radius = 0.25;
+  groundMat.color.setHex(n ? 0x2b2d31 : 0x6c6f73);
+  document.querySelectorAll('#modeBtns [data-mode]').forEach(b => b.classList.toggle('active', (b.dataset.mode === 'night') === n));
+}
+document.querySelectorAll('#modeBtns [data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode === 'night'));
+
+// 視点
+const CAMS = { fl:[5.2,1.7,-4.4], front:[7.5,1.2,0], side:[0,1.3,-7.5], rl:[-5.2,1.8,-4.4], rear:[-7.5,1.3,0], top:[-4.5,8.5,0] };
+let camAnim = null;
+document.querySelectorAll('#camBtns [data-cam]').forEach(b => b.onclick = () => {
+  camAnim = { from: camera.position.clone(), to: new THREE.Vector3(...CAMS[b.dataset.cam]), t: 0 };
+});
+
+// ---------------------------------------------------------------- 演出パターン
+// パターンは対象灯火の% を毎フレーム書き換える(スライダーも動く)。対象灯火のスライダーを触ると止まる。
+const ALL = LAMPS.map(d => d.id);
+const blinkPeriod = () => 60 / +document.getElementById('bpm').value;
+const blink = (t) => (t % blinkPeriod()) < blinkPeriod()/2 ? 100 : 0;
+const CHASE = ['hi_l','hi_r','wk_fr','wk_rr','back_r','back_l','wk_rl','wk_fl'];   // 上から見て時計回り
+const PATTERNS = {
+  hazard: { ids:['wk_fl','wk_fr','wk_rl','wk_rr'], fn:(t,id) => blink(t) },
+  turnL:  { ids:['wk_fl','wk_rl'], fn:(t,id) => blink(t) },
+  turnR:  { ids:['wk_fr','wk_rr'], fn:(t,id) => blink(t) },
+  chase:  { sp:true, ids:CHASE, fn:(t,id) => {
+            // 光の頭が 200ms/灯 で連続的に回る。頭の手前はふわっと立ち上がり、通り過ぎた灯は尾を引いて消える。
+            // 頭は「点の数」だけ等間隔に並べ(2つなら半周ずらし)、各灯は一番明るくなる頭の値を取る
+            const N = CHASE.length, i = CHASE.indexOf(id);
+            const heads = +document.getElementById('heads').value;
+            const tail = +document.getElementById('tail').value;
+            let v = 0;
+            for (let h = 0; h < heads; h++) {
+              const pos = (t/0.2 + h*N/heads) % N;
+              const behind = ((pos - i) % N + N) % N;      // 頭が通り過ぎてからの距離(灯数)
+              const ahead = N - behind;                     // 頭が来るまでの距離(灯数)
+              let b;
+              if (ahead < 0.7) { const u = 1 - ahead/0.7; b = u*u*(3 - 2*u); }   // 立ち上がり
+              else b = Math.exp(-behind / tail);                                 // 尾
+              v = Math.max(v, b);
+            }
+            return 100 * v; } },
+  wave:   { sp:true, ids:ALL.filter(i => !i.startsWith('lo')), fn:(t,id) => {
+            const x = { F:1, R:0 }[lamp[id].def.unit];               // 前=1, 後=0
+            return 50 + 50*Math.sin(2*Math.PI*(t/1.6) - x*Math.PI); } },
+  breath: { sp:true, ids:ALL.filter(i => !i.startsWith('lo')), fn:(t,id) => 50 - 50*Math.cos(2*Math.PI*t/3.2) },
+  strobe: { sp:true, ids:['hi_l','hi_r','fog_l','fog_r','brk_l','brk_r','hms'], fn:(t,id) => (t % 0.1) < 0.03 ? 100 : 0 },
+};
+let pattern = null;
+function startPattern(name) {
+  stopPattern();
+  pattern = { name, ...PATTERNS[name], t: 0 };
+  document.querySelector(`[data-pat="${name}"]`).classList.add('active');
+}
+function stopPattern() {
+  if (!pattern) return;
+  const p = pattern; pattern = null;
+  for (const id of p.ids) setPct(id, 0);
+  document.querySelector(`[data-pat="${p.name}"]`).classList.remove('active');
+}
+document.querySelectorAll('[data-pat]').forEach(b => b.onclick = () => {
+  const name = b.dataset.pat;
+  if (pattern && pattern.name === name) stopPattern(); else startPattern(name);
+});
+
+// ブレーキ: 押している間だけ ブレーキ左右+ハイマウント 100%
+const brakeBtn = document.getElementById('brakeBtn');
+let brakeSaved = null;
+const brakeIds = ['brk_l','brk_r','hms'];
+const brakeOn = (e) => { e.preventDefault(); if (brakeSaved) return; brakeSaved = brakeIds.map(i => lamp[i].pct); brakeIds.forEach(i => setPct(i, 100)); brakeBtn.classList.add('active'); };
+const brakeOff = () => { if (!brakeSaved) return; brakeIds.forEach((i, k) => setPct(i, brakeSaved[k])); brakeSaved = null; brakeBtn.classList.remove('active'); };
+brakeBtn.addEventListener('pointerdown', brakeOn);
+window.addEventListener('pointerup', brakeOff);
+
+document.getElementById('allOn').onclick = () => { stopPattern(); ALL.forEach(i => setPct(i, 100)); };
+document.getElementById('allOff').onclick = () => { stopPattern(); ALL.forEach(i => setPct(i, 0)); };
+document.getElementById('showMode').onclick = () => { stopPattern(); ALL.forEach(i => setPct(i, /^(pos|tail)/.test(i) ? 100 : 0)); };
+// 演出の速さ: スライダー値 v に対して 2^v 倍(×0.25〜×8)。時間を積算するので途中で変えても位相が飛ばない
+const spd = document.getElementById('spd');
+const speed = () => Math.pow(2, +spd.value);
+spd.oninput = () => {
+  document.getElementById('spdVal').textContent = '×' + speed().toFixed(2);
+  document.getElementById('spdNote').textContent = `ぐるぐるは ${Math.round(200/speed())}ms/灯。点滅速度はウィンカー系、演出の速さはそれ以外に効きます。`;
+};
+const headsEl = document.getElementById('heads');
+headsEl.oninput = () => document.getElementById('headsVal').textContent = headsEl.value + 'つ';
+const tailEl = document.getElementById('tail');
+tailEl.oninput = () => document.getElementById('tailVal').textContent = (+tailEl.value).toFixed(1) + '灯';
+const bpm = document.getElementById('bpm');
+bpm.oninput = () => document.getElementById('bpmVal').textContent = bpm.value + '回/分';
+
+// ---------------------------------------------------------------- 3D上の灯火をクリック/ホバー
+const tip = document.getElementById('tip');
+const mouse = new THREE.Vector2();
+let downAt = null;
+function pickAt(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObjects(pickables, false)[0];
+  return h ? h.object.userData.lampId : null;
+}
+renderer.domElement.addEventListener('pointermove', (e) => {
+  const id = pickAt(e);
+  renderer.domElement.style.cursor = id ? 'pointer' : '';
+  if (!id) { tip.style.display = 'none'; return; }
+  const d = lamp[id].def, r = view.getBoundingClientRect();
+  tip.textContent = `${d.name}${d.side === 'L' ? ' 左' : d.side === 'R' ? ' 右' : ''}  ${lamp[id].pct}%`;
+  tip.style.display = 'block';
+  tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 10) + 'px';
+});
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const id = pickAt(e); if (id) toggle(id, false);
+});
+
+// ---------------------------------------------------------------- ループ
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}).observe(view);
+
+setMode(true);
+let prev = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min(0.05, (now - prev)/1000); prev = now;
+  if (pattern) {
+    pattern.t += dt * (pattern.sp ? speed() : 1);
+    const t = pattern.t;
+    for (const id of pattern.ids) {
+      if (brakeSaved && brakeIds.includes(id)) continue;
+      const v = Math.round(pattern.fn(t, id));
+      if (v !== lamp[id].pct) setPct(id, v);
+    }
+  }
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt/0.7);
+    const e = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.from, camAnim.to, e);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  // 見た目の明るさは duty に比例。LEDの応答を模して30ms程度でなめらかに追従させる
+  const a = Math.min(1, dt * 35);
+  for (const id of ALL) {
+    const L = lamp[id];
+    L.shown += (duty(L.pct) - L.shown) * a;
+    if (L.mat) L.mat.emissiveIntensity = L.shown * (night ? 3.2 : 6);
+    for (const { light, k } of L.lights) light.intensity = L.shown * k;
+  }
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>

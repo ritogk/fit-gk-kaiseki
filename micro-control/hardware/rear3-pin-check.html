@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>左リア3灯 PWMピンの刺し位置</title>
+<style>
+body{margin:0;background:#f4f5f7;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#1c2430}
+main{max-width:1000px;margin:0 auto;padding:16px}h1{font-size:20px;margin:6px 0}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:#fff;border:1px solid #dde1e6;border-radius:12px;padding:12px}
+h2{font-size:16px;margin:2px 0 6px}.ng{color:#e03131}.ok{color:#2f9e44}
+svg{width:100%;height:auto}text{font-family:inherit}
+p{font-size:14px;line-height:1.7;margin:6px 0}
+</style></head><body><main>
+<h1>左リア3灯：ESPのピンへの刺し位置</h1>
+<p>緑GNDはブレッドボードのGND列にまとめてあるので問題なし。疑っているのは緑PWM 3本の位置です。</p>
+<div class="wrap">
+<div class="card"><h2 class="ng">現状(推測)：1つずれている</h2><svg id="a" viewBox="0 0 470 470"></svg>
+<p>ENにはPWMが出ないので、ウィンカーの基板は光らない。ただしこの推測だと2枚光るはずで、「1枚だけ光る」とは合わない。推測が外れている可能性がある。</p></div>
+<div class="card"><h2 class="ok">本来の姿</h2><svg id="b" viewBox="0 0 470 470"></svg>
+<p>GPIO4・5・6に1本ずつ。3枚の緑GNDはGND列へ。3枚とも基板のLEDが光る。</p></div>
+</div>
+<p style="font-size:13px;color:#6b7280">確認方法：ブレッドボードで線と同じ列にあるピン名を読む。または1本ずつ点灯させて、どの基板が光るかを見る。</p>
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(s,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;s.appendChild(e);return e}
+const pins=['3V3','EN','4','5','6','7','15'];
+const boards=[{n:'ウィンカー',c:'#f08c00'},{n:'バック',c:'#868e96'},{n:'テール',c:'#e03131'}];
+function draw(id,map,lit){
+ const s=document.getElementById(id);
+ el(s,'rect',{x:20,y:20,width:120,height:430,rx:10,fill:'#1c2430'});
+ el(s,'text',{x:80,y:44,fill:'#fff','font-size':13,'text-anchor':'middle'},'ESP32-S3');
+ el(s,'text',{x:80,y:60,fill:'#adb5bd','font-size':11,'text-anchor':'middle'},'右側の下の端');
+ pins.forEach((p,i)=>{const y=90+i*48;
+  el(s,'rect',{x:126,y:y-9,width:18,height:18,fill:'#ffd43b',stroke:'#b08900'});
+  el(s,'text',{x:116,y:y+5,fill:'#fff','font-size':14,'font-weight':700,'text-anchor':'end'},p==='3V3'||p==='EN'?p:'GPIO'+p)});
+ // GND bus
+ el(s,'line',{x1:20,y1:440,x2:250,y2:440,stroke:'#343a40','stroke-width':4});
+ el(s,'text',{x:150,y:462,'font-size':12,fill:'#343a40'},'GND列(共通) ✓');
+ boards.forEach((b,j)=>{const by=110+j*120, pi=map[j], py=90+pi*48, on=lit[j];
+  el(s,'path',{d:`M144 ${py} H${200+j*14} V${by} H290`,fill:'none',stroke:b.c,'stroke-width':4});
+  el(s,'path',{d:`M290 ${by+30} H${250-j*6} V440`,fill:'none',stroke:'#343a40','stroke-width':2.5});
+  el(s,'rect',{x:290,y:by-22,width:165,height:70,rx:8,fill:on?'#fff3bf':'#f1f3f5',stroke:on?'#f08c00':'#adb5bd','stroke-width':2});
+  el(s,'text',{x:300,y:by-4,'font-size':13,'font-weight':700},'D4184 '+b.n);
+  el(s,'text',{x:300,y:by+14,'font-size':11,fill:'#2f9e44'},'緑PWM ← '+(pins[pi]==='EN'?'EN':'GPIO'+pins[pi]));
+  el(s,'text',{x:300,y:by+32,'font-size':11,fill:'#343a40'},'緑GND → GND列');
+  el(s,'circle',{cx:440,cy:by+10,r:7,fill:on?'#ff6b6b':'#dee2e6',stroke:'#868e96'});
+  el(s,'text',{x:440,y:by+36,'font-size':11,'text-anchor':'middle',fill:on?'#e03131':'#868e96'},on?'光る':'光らない');
+ });
+}
+// 現状推測: ウィンカー線→EN, バック線→4, テール線→5  (光るのは灯火とずれた1枚)
+draw('a',[1,2,3],[false,true,true]);
+draw('b',[2,3,4],[true,true,true]);
+</script></main></body></html>

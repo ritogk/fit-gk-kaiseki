@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>赤LEDとランプが光りっぱなしになる理由</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --blue:#1c7ed6; --bad:#f76707; --sub:#6b7280; }
+body { margin:0; background:#f4f5f7; color:#1c2430; font-family:-apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; margin:8px 0; }
+p { line-height:1.7; margin:8px 0; }
+.card { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; }
+svg { width:100%; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; }
+.t { font-weight:700; font-size:15px; } .s { font-size:12px; fill:var(--sub); } .pin { font-size:12px; font-weight:700; fill:var(--blue); }
+.w { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.flow { fill:none; stroke:#fff; stroke-width:2.5; stroke-dasharray:5 11; stroke-linecap:round; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px 22px; margin:12px 0; font-size:14px; }
+.box { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+.box div { background:#fff; border:1px solid #dde1e6; border-radius:10px; padding:10px; font-size:14px; line-height:1.6; }
+@media (max-width:640px) { .box { grid-template-columns:1fr; } }
+</style></head><body><main>
+<h1>赤LEDとランプが光りっぱなしになる理由</h1>
+<p>赤LEDは、青＋に12Vが来ていれば光る表示です(推測)。ESPの信号とは関係がないので、4の基板でも、もう1枚の基板でも光りっぱなしになります。一方、もう1灯のランプが光りっぱなしなのは、基板を通らずに電源の−へ戻る抜け道(オレンジの線)があるためです。下のチェックを切り替えると、どこを外すと何が消えるかが動きで分かります。</p>
+
+<div class="ctl">
+  <label><input type="checkbox" id="plus" checked> 青＋に12Vをつなぐ(両方の基板)</label>
+  <label><input type="checkbox" id="load4" checked> 4の灯をLOADにつなぐ</label>
+  <label><input type="checkbox" id="bypass" checked> もう1灯に抜け道がある(共通−が電源の−へ)</label>
+</div>
+
+<div class="card">
+<svg viewBox="0 0 960 470" role="img" aria-label="2枚の基板とランプの電流の流れ">
+  <!-- rails -->
+  <path class="w" d="M20 50 H940" stroke="var(--pw)"/>
+  <text class="t" x="24" y="40" style="fill:var(--pw)">12V＋</text>
+  <path class="w" d="M20 440 H940" stroke="var(--gnd)"/>
+  <text class="t" x="24" y="464">電源の−</text>
+  <line x1="480" y1="70" x2="480" y2="420" stroke="#dde1e6" stroke-width="2"/>
+
+  <!-- ===== column A: GPIO4 ===== -->
+  <text class="t" x="150" y="84">GPIO4の基板と灯</text>
+  <path class="w" d="M240 50 V108" stroke="var(--pw)"/>
+  <circle id="glowA" cx="240" cy="135" r="50" fill="#ffd43b" opacity="0"/>
+  <circle cx="240" cy="135" r="26" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <circle id="bulbA" cx="240" cy="135" r="26" fill="#ffd43b" opacity="0"/>
+  <text class="t" x="222" y="140">灯</text>
+  <path id="lampWireA" class="w" d="M240 161 V250" stroke="var(--gnd)"/>
+  <text id="cutA" x="228" y="214" font-size="24" font-weight="700" style="fill:var(--pw)" opacity="0">✕</text>
+  <!-- board A -->
+  <rect x="150" y="240" width="200" height="120" rx="10" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="pin" x="226" y="270">LOAD</text>
+  <text class="pin" x="226" y="352">−</text>
+  <text class="pin" x="318" y="270">＋</text>
+  <circle id="redA" cx="330" cy="300" r="8" fill="#ced4da" stroke="#868e96"/>
+  <text class="s" x="268" y="324">赤LED</text>
+  <line id="armA" x1="240" y1="340" x2="222" y2="290" stroke="#1c2430" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="240" cy="284" r="4" fill="#1c2430"/><circle cx="240" cy="340" r="4" fill="#1c2430"/>
+  <path id="plusA" class="w" d="M380 50 V280 H350" stroke="var(--pw)"/>
+  <path class="w" d="M240 360 V440" stroke="var(--gnd)"/>
+  <!-- ESP -->
+  <rect x="30" y="275" width="70" height="50" rx="8" fill="#e7f5ff" stroke="var(--blue)" stroke-width="2"/>
+  <text class="pin" x="48" y="305">ESP</text>
+  <path id="sigA" class="w" d="M100 300 H150" stroke="#b2f2bb"/>
+  <text id="pwmA" class="s" x="40" y="345">PWM LOW</text>
+  <path id="fA" class="flow" d="M240 50 V440" opacity="0"/>
+
+  <!-- ===== column B: other ===== -->
+  <text class="t" x="610" y="84">もう1枚の基板と灯</text>
+  <path class="w" d="M720 50 V108" stroke="var(--pw)"/>
+  <circle id="glowB" cx="720" cy="135" r="50" fill="#ffd43b" opacity="0"/>
+  <circle cx="720" cy="135" r="26" fill="#fff" stroke="#b08900" stroke-width="3"/>
+  <circle id="bulbB" cx="720" cy="135" r="26" fill="#ffd43b" opacity="0"/>
+  <text class="t" x="702" y="140">灯</text>
+  <path class="w" d="M720 161 V200" stroke="var(--gnd)"/>
+  <text x="708" y="226" font-size="24" font-weight="700" style="fill:var(--pw)">✕</text>
+  <text class="s" x="560" y="222">LOADから抜いてある</text>
+  <rect x="630" y="240" width="200" height="120" rx="10" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+  <text class="pin" x="706" y="270">LOAD</text>
+  <text class="pin" x="706" y="352">−</text>
+  <text class="pin" x="798" y="270">＋</text>
+  <circle id="redB" cx="810" cy="300" r="8" fill="#ced4da" stroke="#868e96"/>
+  <text class="s" x="748" y="324">赤LED</text>
+  <line x1="720" y1="340" x2="702" y2="290" stroke="#1c2430" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="720" cy="284" r="4" fill="#1c2430"/><circle cx="720" cy="340" r="4" fill="#1c2430"/>
+  <path id="plusB" class="w" d="M860 50 V280 H830" stroke="var(--pw)"/>
+  <path class="w" d="M720 360 V440" stroke="var(--gnd)"/>
+  <text class="s" x="560" y="300">緑PWM・GNDは</text>
+  <text class="s" x="560" y="316">未接続</text>
+  <!-- bypass -->
+  <path id="byp" class="w" d="M720 185 H910 V440" stroke="var(--bad)" stroke-dasharray="10 6"/>
+  <text id="bypT" class="t" x="760" y="178" style="fill:var(--bad)">抜け道(共通−)</text>
+  <path id="fB" class="flow" d="M720 50 V185 H910 V440" opacity="0"/>
+</svg>
+</div>
+
+<div class="box">
+  <div id="msgA"></div>
+  <div id="msgB"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function frame(ms) {
+  const t = ms / 1000;
+  const plus = $('plus').checked, load4 = $('load4').checked, byp = $('bypass').checked;
+  const pwm = (t % 2) < 1;                 // いま実機で回している1秒ごとのON/OFF
+  const gateA = pwm && plus;
+  const lampA = gateA && load4;
+  const lampB = byp;                        // 基板Bは信号もLOADもないので、抜け道だけで決まる
+
+  // column A
+  $('sigA').setAttribute('stroke', pwm ? '#2f9e44' : '#b2f2bb');
+  $('pwmA').textContent = pwm ? 'PWM HIGH' : 'PWM LOW';
+  $('armA').setAttribute('x2', gateA ? 240 : 222); $('armA').setAttribute('y2', gateA ? 284 : 290);
+  $('redA').setAttribute('fill', plus ? '#fa5252' : '#ced4da');
+  $('plusA').setAttribute('opacity', plus ? 1 : 0.15);
+  $('cutA').setAttribute('opacity', load4 ? 0 : 1);
+  $('lampWireA').setAttribute('d', load4 ? 'M240 161 V250' : 'M240 161 V200');
+  $('bulbA').setAttribute('opacity', lampA ? 1 : 0);
+  $('glowA').setAttribute('opacity', lampA ? 0.45 : 0);
+  $('fA').setAttribute('opacity', lampA ? 1 : 0); $('fA').setAttribute('stroke-dashoffset', -t * 60);
+
+  // column B
+  $('redB').setAttribute('fill', plus ? '#fa5252' : '#ced4da');
+  $('plusB').setAttribute('opacity', plus ? 1 : 0.15);
+  $('byp').setAttribute('opacity', byp ? 1 : 0.1);
+  $('bypT').setAttribute('opacity', byp ? 1 : 0.2);
+  $('bulbB').setAttribute('opacity', lampB ? 1 : 0);
+  $('glowB').setAttribute('opacity', lampB ? 0.45 : 0);
+  $('fB').setAttribute('opacity', lampB ? 1 : 0); $('fB').setAttribute('stroke-dashoffset', -t * 60);
+
+  $('msgA').textContent = !plus ? '4: 青＋がないので、赤LEDが消え、ゲートも動かず灯は点きません。'
+    : !load4 ? '4: LOADを抜くと、PWMが動いていても灯は消えます。基板が点けている灯は、LOADを抜けば必ず消えます。赤LEDは光ったままです。'
+    : '4: PWMに合わせて灯が点滅します。赤LEDは12Vが来ているので光りっぱなしです。';
+  $('msgB').textContent = byp
+    ? 'もう1枚: 信号もLOADもないのに灯が点いています。電流が抜け道から電源の−へ戻っているためです。赤LEDは12Vが来ているので光っています(基板が灯を点けているわけではありません)。'
+    : 'もう1枚: 抜け道を外すと灯は消えます。赤LEDは12Vが来ている限り光ったままです。';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</main></body></html>

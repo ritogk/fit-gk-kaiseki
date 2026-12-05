@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>テールカプラー照合</title>
+<style>
+:root { --bg:#fafafa; --fg:#1d232b; --muted:#5b6673; --card:#fff; --line:#d7dde4; --ok:#1d7a3e; --ng:#b3261e; --warn:#8a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14181d; --fg:#e6eaef; --muted:#9aa6b2; --card:#1d232b; --line:#33404d; --ok:#5fcf86; --ng:#ff8a80; --warn:#f0b64a; } }
+:root[data-theme="dark"] { --bg:#14181d; --fg:#e6eaef; --muted:#9aa6b2; --card:#1d232b; --line:#33404d; --ok:#5fcf86; --ng:#ff8a80; --warn:#f0b64a; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.75 -apple-system, "Hiragino Sans", sans-serif; }
+main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:32px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+.sub { color:var(--muted); font-size:13px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+.imgs { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+.imgs figure { margin:0; flex:1 1 220px; max-width:300px; }
+.imgs img { width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+.wide img { max-width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+figcaption { font-size:12px; color:var(--muted); }
+.tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:99px; border:1px solid currentColor; margin-right:6px; }
+.ok { color:var(--ok); } .ng { color:var(--ng); } .warn { color:var(--warn); }
+table { border-collapse:collapse; width:100%; font-size:14px; } th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+.scroll { overflow-x:auto; }
+a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+<h1>フィットGK テール3極カプラー AliExpress照合</h1>
+<p class="sub">2026-11-27 調査。価格と送料は同日のAliExpress表示(名古屋宛・円)。</p>
+
+<p>テールのカプラーは住友電装 090型 HW 3P(一列、タイプ1)で、オスハウジングが6181-0071、メスハウジングが6189-0130です。AliExpressで両方の形が見つかり、カタログ図面と写真で形が一致しました。同じHW 3Pでも「T type」(6181-0072 / 6189-0131)は端子が三角配置で、車に合いません。</p>
+
+<h2>0. 実車の車体側カプラー(2026-11-27 撮影)</h2>
+<div class="card">
+<p>テールランプを外して、車体側のハーネスに付いているカプラー3個を撮りました。右下の黒い3極がテール用です。差し込み面には端子穴が横一列に3つあるので、車体側はメス側です。そのため、車体側から電源を取るにはオス側(6181-0071)が要ります。</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/car-harness-3connectors.png" alt="車体側カプラー3個"><figcaption>車体側のカプラー3個です。上が緑パッキン付きの2極、中央が明るい灰色の2極、右下が黒い3極です。</figcaption></figure>
+<figure><img src="img/tail-coupler/car-tail-3p-crop.png" alt="車体側テール3極の拡大"><figcaption>黒い3極の拡大です。黒い外枠の中に灰色の差し込み面があり、3つの穴の間に下向きの仕切りが2本あります。</figcaption></figure>
+</div>
+<p>次の3枚は、実車の黒い3極と比べるための写真です。</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/catalog-f0130.png" alt="カタログ 6189-0130"><figcaption>住友カタログのメス6189-0130です。差し込み面に端子穴3つと仕切り2本が描かれています。</figcaption></figure>
+<figure><img src="img/tail-coupler/kaifa-mf.jpg" alt="Kaifa オスメス"><figcaption>Kaifaの商品写真です。左のメスの差し込み面は、穴3つと仕切り2本で実車と同じ並びです。</figcaption></figure>
+<figure><img src="img/tail-coupler/f0130-kit.jpg" alt="Jorch 6189-0130"><figcaption>Jorchの6189-0130です。差し込み面の形は実車と同じです。</figcaption></figure>
+</div>
+<p>差し込み面の穴の数・並び・仕切りの形は、実車と6189-0130で一致します。ただし、商品の外枠は灰色で、実車は黒です。色違いの同型か、外枠だけ違う別品番かは、この写真では区別できません。差し込み面の刻印(「◇ 97 ①」のように見える部分)を正面から撮ると、判定の材料が増えます。</p>
+</div>
+
+<h2>1. 基準: 住友電装カタログ(HW SEALED SERIES G-04)</h2>
+<div class="card wide">
+<img src="img/tail-coupler/catalog-3way.png" alt="住友HWカタログの3way一列とT typeの図面">
+<p>上段が3way(一列)で、オス6181-0071(幅25.5mm)とメス6189-0130(幅28.1mm)です。メスの差し込み面は、3つの端子穴が横一列に並び、T字の仕切りが見えます。下段は3way(T type)で、オス6181-0072(幅19.8mm)とメス6189-0131は端子が三角に並びます。出典は <a href="https://dalroad.com/wp-content/uploads/2015/06/HW-sealed-series.pdf">HW sealed series カタログ</a> の4ページです。</p>
+</div>
+
+<h2>2. 候補と照合結果</h2>
+
+<div class="card">
+<p><span class="tag ok">一致</span><b>A. オスハウジング 6181-0071</b>(SQ-autoparts Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/m0071-front.jpg" alt="6181-0071 前面"><figcaption>差し込み側。角の丸い長方形のフードで、カタログのオス図面と同じ形です。</figcaption></figure>
+<figure><img src="img/tail-coupler/m0071-rear.jpg" alt="6181-0071 後面"><figcaption>電線側。防水栓の穴が3つ横一列に並び、T typeの三角配置とは違います。</figcaption></figure>
+</div>
+<p>価格は1個73円、送料は589円です。商品名は品番のみで、端子と防水栓の同梱は書かれていません(ハウジング単体と推測)。<a href="https://ja.aliexpress.com/item/1005013672473429.html">商品ページ</a></p>
+</div>
+
+<div class="card">
+<p><span class="tag ok">一致</span><b>B. メスハウジング 6189-0130 ピグテール15cm</b>(Jorch Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/f0130-pigtail.jpg" alt="6189-0130 ピグテール"><figcaption>端子穴が横一列に3つ並び、T字の仕切りがカタログのメス図面と一致します。</figcaption></figure>
+</div>
+<p>価格は1個213円(電線15cm付き)、送料は352円です。<a href="https://ja.aliexpress.com/item/1005004882869110.html">商品ページ</a></p>
+</div>
+
+<div class="card">
+<p><span class="tag ok">一致</span><b>C. メスハウジング 6189-0130 キット 5セット</b>(Jorch Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/f0130-kit.jpg" alt="6189-0130 キット"><figcaption>ハウジング、メス端子3本、防水栓3個の組です。差し込み面はBと同じ形です。</figcaption></figure>
+</div>
+<p>価格は5セット744円、送料は177円です。電線は自分で圧着します。<a href="https://ja.aliexpress.com/item/32919656505.html">商品ページ</a></p>
+</div>
+
+<div class="card">
+<p><span class="tag ng">不一致</span><b>D. オス 6181-0072(T type)5個</b>(Shop5250003 Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/t0072-front.jpg" alt="6181-0072 前面"><figcaption>フード内の端子が三角配置です。</figcaption></figure>
+<figure><img src="img/tail-coupler/t0072-rear.jpg" alt="6181-0072 後面"><figcaption>防水栓の穴も上2つ・下1つの三角配置です。</figcaption></figure>
+</div>
+<p>商品名に「HW 3ピン」とあるため検索で最初に出ますが、T typeなので車に合いません。価格は5個1,096円です。<a href="https://ja.aliexpress.com/item/1005009402492688.html">商品ページ</a></p>
+</div>
+
+<h2>2b. 送料が無料になる候補(1,500円以上の注文が条件)</h2>
+<p>送料が無条件で0円の商品は見つかりませんでした。次の2店は「1,500円以上のご注文で送料無料」で、合計を1,500円以上にすれば送料が0円になります。</p>
+
+<div class="card">
+<p><span class="tag ok">一致</span><b>E. オス・メス 6181-0071 / 6189-0130 セット</b>(RiccoDi AutoAccessories Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/riccodi-male-set.jpg" alt="RiccoDi Male set"><figcaption>「Male set」の内容です。オスハウジング、平形のオス端子3本、防水栓3個が入っています。</figcaption></figure>
+<figure><img src="img/tail-coupler/riccodi-male-front-rear.jpg" alt="RiccoDi オス前後"><figcaption>右の電線側は防水栓の穴が横一列に3つで、候補Aと同じ形です。</figcaption></figure>
+<figure><img src="img/tail-coupler/riccodi-mf-set.jpg" alt="RiccoDi オスメスセット"><figcaption>「male female set」です。右のメスは差し込み面のT字の仕切りがカタログ6189-0130と一致します。</figcaption></figure>
+</div>
+<p>価格は、Male set 1組371円、Female set 1組376円、male female set 1組468円、同5組1,371円です。<a href="https://ja.aliexpress.com/item/1005008813771319.html">商品ページ</a></p>
+</div>
+
+<div class="card">
+<p><span class="tag ok">一致</span><b>F. 電線付きオス・メス 6181-0071 / 6189-0130</b>(CARYIYOU Store)</p>
+<div class="imgs">
+<figure><img src="img/tail-coupler/caryiyou-set.jpg" alt="CARYIYOU 電線付きセット"><figcaption>上段が電線付きのオスとメスです。形はEと同じです。</figcaption></figure>
+</div>
+<p>価格はFemale set 1組349円です。<a href="https://ja.aliexpress.com/item/1005009989826258.html">商品ページ</a></p>
+</div>
+
+<div class="scroll">
+<table>
+<tr><th>買い方</th><th>商品代</th><th>送料</th><th>合計</th></tr>
+<tr><td>E の Male set を5組</td><td>1,855円</td><td>0円</td><td>1,855円</td></tr>
+<tr><td>E の male female set を5組</td><td>1,371円</td><td>1,500円未満のため有料</td><td>未確認</td></tr>
+<tr><td>A のオスハウジング1個(端子なし)</td><td>73円</td><td>589円</td><td>662円</td></tr>
+<tr><td>Kaifa Electronics「1 set male」(内容物は未確認)</td><td>42円</td><td>531円</td><td>573円</td></tr>
+</table>
+</div>
+<p>Kaifaの商品は <a href="https://ja.aliexpress.com/item/1005013648021558.html">商品ページ</a> です。</p>
+
+<h2>3. どちらを買うか</h2>
+<p>車体側ハーネスのカプラーに挿すには、車体側と逆の性別のハウジングが要ります。メスのハウジング(B・C)は端子穴が見える面をしていて、オスのハウジング(A)はフードの奥に平形の端子が立つ形です。2026-11-27の実車写真(0節)で、車体側は端子穴が3つ並ぶメス側だと分かりました。そのため、買うのはオス側(A、EのMale set、Kaifaのオス)です。</p>
+<p>Aを選ぶ場合は、オス用の端子(住友 1500-0105、幅2.3mm平形)と防水栓が別に要ります。AliExpressでは1500-0105の単品は見つかりませんでした。楽天の「090型 HW 防水 3極 オス側のみ タイプ1」(412円)は端子付きのセットなので、こちらでも代わりになります。</p>
+
+<div class="scroll">
+<table>
+<tr><th>候補</th><th>品番</th><th>形</th><th>価格</th><th>送料</th><th>判定</th></tr>
+<tr><td>A</td><td>6181-0071 オス</td><td>一列3極</td><td>73円/1個</td><td>589円</td><td class="ok">一致(端子別)</td></tr>
+<tr><td>B</td><td>6189-0130 メス</td><td>一列3極・電線15cm</td><td>213円/1個</td><td>352円</td><td class="ok">一致</td></tr>
+<tr><td>C</td><td>6189-0130 メス</td><td>一列3極・端子付き</td><td>744円/5セット</td><td>177円</td><td class="ok">一致</td></tr>
+<tr><td>D</td><td>6181-0072 オス</td><td>三角3極(T type)</td><td>1,096円/5個</td><td>無料</td><td class="ng">不一致</td></tr>
+</table>
+</div>
+</main>
+</body>
+</html>

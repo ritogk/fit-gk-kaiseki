@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リア6灯(テール・ブレーキ・ウィンカー左右)の独立制御 配線図</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --en:#f08c00; --vcc:#c2255c; --eg:#4c6ef5; --sub:#6b7280; }
+body { margin:0; background:#f4f5f7; color:#1c2430; font-family:-apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; margin:8px 0; } h2 { font-size:17px; margin:28px 0 8px; }
+p { line-height:1.7; margin:8px 0; }
+.card { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; overflow-x:auto; }
+svg { width:100%; min-width:1000px; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; }
+svg text { paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+.t { font-weight:700; font-size:14px; } .s { font-size:11.5px; fill:var(--sub); } .pin { font-size:11.5px; font-weight:700; }
+.w { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.thin { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+table { border-collapse:collapse; background:#fff; width:100%; font-size:14px; }
+th, td { border:1px solid #dde1e6; padding:6px 8px; text-align:left; } th { background:#f1f3f5; }
+.lg { display:inline-block; width:22px; height:4px; vertical-align:middle; margin:0 6px 0 14px; }
+@media print { body { background:#fff; } main { padding:0; } .card { border:none; } svg { min-width:0; } }
+</style></head><body><main>
+<h1>リア6灯(テール・ブレーキ・ウィンカーの左右)を独立して制御する配線図</h1>
+<p>6灯を1台のESP32で別々に調光する回路です。テールとブレーキは同じカプラーでGNDを共有しているため(推測)、GND側を切る方式では別々に動かせません。そのため、ランプのGNDは常時つなぎ、＋側をHW-039で入り切りする方式にそろえます。HW-039は1枚で2灯(M＋とM−)を動かせるので、3枚で6灯になります。</p>
+<p>
+<span class="lg" style="background:var(--pw)"></span>12V(ヒューズ後)
+<span class="lg" style="background:#f76707"></span>ランプの＋へ(HW-039の出力)
+<span class="lg" style="background:var(--gnd)"></span>GND(バッテリー−・ESPと共通)
+<span class="lg" style="background:var(--sig)"></span>PWM信号
+<span class="lg" style="background:var(--en)"></span>出力許可(GPIO5)
+<span class="lg" style="background:var(--vcc)"></span>3V3
+</p>
+
+<div class="card"><svg id="d"></svg></div>
+
+<h2>1灯ごとのつなぎ方</h2>
+<table>
+<tr><th>灯火</th><th>HW-039</th><th>出力端子 → ランプの＋</th><th>ESPのピン</th><th>ランプのGND</th></tr>
+<tr><td>テール右</td><td rowspan="2">1枚目</td><td>M＋ → テール①</td><td>GPIO4 → RPWM</td><td rowspan="6">テール・ブレーキは③(0Vだったピン)、ウィンカーはGND側のピンを、バッテリー−へ</td></tr>
+<tr><td>テール左</td><td>M− → テール①</td><td>GPIO6 → LPWM</td></tr>
+<tr><td>ブレーキ右</td><td rowspan="2">2枚目</td><td>M＋ → 3本目のピン(未測定)</td><td>GPIO7 → RPWM</td></tr>
+<tr><td>ブレーキ左</td><td>M− → 3本目のピン(未測定)</td><td>GPIO8 → LPWM</td></tr>
+<tr><td>ウィンカー右</td><td rowspan="2">3枚目</td><td>M＋ → ウィンカーの＋側</td><td>GPIO15 → RPWM</td></tr>
+<tr><td>ウィンカー左</td><td>M− → ウィンカーの＋側</td><td>GPIO16 → LPWM</td></tr>
+</table>
+
+<h2>3枚に共通のつなぎ方</h2>
+<table>
+<tr><th>HW-039の端子</th><th>つなぐ先</th><th>電線</th></tr>
+<tr><td>B＋</td><td>ヒューズ5Aの後(3枚とも)</td><td>0.5sq以上</td></tr>
+<tr><td>B−</td><td>バッテリー−(3枚とも1点に集める)</td><td>0.5sq以上</td></tr>
+<tr><td>R_EN・L_EN</td><td>ESP GPIO5(3枚ぶん6本をまとめる)</td><td>ジャンパー線</td></tr>
+<tr><td>VCC</td><td>ESP 3V3</td><td>ジャンパー線</td></tr>
+<tr><td>GND</td><td>ESP GND</td><td>ジャンパー線</td></tr>
+<tr><td>R_IS・L_IS</td><td>つながない</td><td>—</td></tr>
+</table>
+
+<h2>注意</h2>
+<p>この方式では、ESPのGND・HW-039のGND・B−・バッテリー−がすべて同じGNDになります。D4184方式のように、ESPと車のGNDを分ける必要はありません。11/23にテールをHW-039で0〜100%調光できたときも、この接続でした。</p>
+<p>ブレーキの＋が3本目のピンであること、③がGNDであることは、まだ確かめていません。つなぐ前に、③をバッテリー−へつないだ状態で、3本目のピンに12Vをかけてブレーキが点くかを確かめてください。ウィンカーのカプラーのピンも未調査です。</p>
+<p>ファームはまだありません。hibeam_liveとlamp-liveはGPIO4・6の2ch(1枚目のテール左右)だけなので、ブレーキとウィンカーを動かすには6ch対応のファームと画面の改修が要ります。</p>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('d');
+function el(tag, a, txt) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
+const P = (d, c, cls = 'w') => el('path', { d, class: cls, stroke: c });
+const T = (x, y, s, cls = 's', fill, anchor) => el('text', Object.assign({ x, y, class: cls }, fill ? { style: 'fill:' + fill } : {}, anchor ? { 'text-anchor': anchor } : {}), s);
+const dot = (x, y, c) => el('circle', { cx: x, cy: y, r: 4.5, fill: c });
+
+const boards = [
+  { name: 'HW-039 1枚目(テール)', r: 'テール右', l: 'テール左', rp: '①', gr: '③', gr2: 'GPIO4', gl2: 'GPIO6' },
+  { name: 'HW-039 2枚目(ブレーキ)', r: 'ブレーキ右', l: 'ブレーキ左', rp: '3本目', gr: '③', gr2: 'GPIO7', gl2: 'GPIO8' },
+  { name: 'HW-039 3枚目(ウィンカー)', r: 'ウィンカー右', l: 'ウィンカー左', rp: '＋側', gr: 'GND側', gr2: 'GPIO15', gl2: 'GPIO16' },
+];
+const X0 = 200, COL = 290, W = X0 + COL * 3 + 130, H = 680;
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const RAIL12 = 60, RAILG = 104, BT = 300, BB = 420;
+const xs = boards.map((_, i) => X0 + COL * i);
+const lastX = xs[2];
+
+// battery
+T(16, 260, '車の12V', 't'); T(16, 278, 'バッテリー', 't');
+P('M110 60 V330', 'var(--pw)');
+[[330, 88, 132], [344, 98, 122], [358, 88, 132], [372, 98, 122]].forEach(([y, a, b]) => el('line', { x1: a, y1: y, x2: b, y2: y, stroke: '#1c2430', 'stroke-width': 4 }));
+T(138, 334, '＋', 'pin', 'var(--pw)'); T(138, 378, '−', 'pin');
+P(`M110 372 V400 H60 V${RAILG} H${lastX + 330}`, 'var(--gnd)');
+// fuse + 12V rail
+P('M110 60 H124', 'var(--pw)');
+el('rect', { x: 124, y: 46, width: 70, height: 28, rx: 5, fill: '#fff5f5', stroke: 'var(--pw)', 'stroke-width': 2 });
+T(131, 65, 'ヒューズ5A', 's', 'var(--pw)');
+P(`M194 60 H${lastX + 20}`, 'var(--pw)');
+T(204, 46, 'バッテリー＋から直接。ヒューズは＋端子から20cm以内');
+T(lastX + 330, RAILG - 8, 'GND(バッテリー−へ1点に集める)', 's', null, 'end');
+
+// buses to ESP
+const ESPY = 590, BUS_V = 470, BUS_G = 490, BUS_E = 510;
+
+boards.forEach((b, i) => {
+  const x = xs[i];
+  const bp = x + 10, bm = x + 40, mp = x + 110, mm = x + 200;
+  // lamps
+  [[mp, b.r], [mm, b.l]].forEach(([cx, name]) => {
+    el('rect', { x: cx - 42, y: 140, width: 84, height: 92, rx: 10, fill: '#fff9db', stroke: '#e0b000', 'stroke-width': 2 });
+    el('polygon', { points: `${cx - 13},196 ${cx + 13},196 ${cx},172`, fill: '#ffe066', stroke: '#b08900', 'stroke-width': 2 });
+    el('line', { x1: cx - 13, y1: 170, x2: cx + 13, y2: 170, stroke: '#b08900', 'stroke-width': 2.5 });
+    T(cx + 6, 226, b.rp, 'pin', '#d9480f'); T(cx + 6, 156, b.gr, 'pin');
+    P(`M${cx} ${RAILG} V170`, 'var(--gnd)'); dot(cx, RAILG, 'var(--gnd)');
+    P(`M${cx} 196 V${BT}`, '#f76707');
+    T(cx, 132, name, 't', null, 'middle');
+  });
+  // B+ (hop over GND rail), B-
+  P(`M${bp} ${RAIL12} V${RAILG - 8} A8 8 0 0 1 ${bp} ${RAILG + 8} V${BT}`, 'var(--pw)'); dot(bp, RAIL12, 'var(--pw)');
+  P(`M${bm} ${RAILG} V${BT}`, 'var(--gnd)'); dot(bm, RAILG, 'var(--gnd)');
+  // board
+  el('rect', { x: x - 10, y: BT, width: 240, height: BB - BT, rx: 10, fill: '#f1f3f5', stroke: '#868e96', 'stroke-width': 2 });
+  T(x + 110, 362, b.name, 't', null, 'middle');
+  const top = [[bp, 'B＋', 'var(--pw)'], [bm, 'B−', 'var(--gnd)'], [mp, 'M＋', '#d9480f'], [mm, 'M−', '#d9480f']];
+  top.forEach(([tx, lab, c]) => { el('rect', { x: tx - 9, y: BT - 2, width: 18, height: 14, fill: '#4dabf7', stroke: '#1864ab' }); T(tx, BT + 28, lab, 'pin', c, 'middle'); });
+  // logic pins
+  const lp = [[x + 10, 'VCC', 'var(--vcc)'], [x + 40, 'GND', 'var(--gnd)'], [x + 75, 'EN', 'var(--en)'], [x + 140, 'RPWM', 'var(--sig)'], [x + 195, 'LPWM', 'var(--sig)']];
+  lp.forEach(([tx, lab, c]) => { el('rect', { x: tx - 6, y: BB - 8, width: 12, height: 14, fill: '#ced4da', stroke: '#495057' }); T(tx, BB - 16, lab, 'pin', c, 'middle'); });
+  T(x + 75, BB - 30, 'R_EN・L_EN', 's', null, 'middle');
+  P(`M${x + 10} ${BB + 6} V${BUS_V}`, 'var(--vcc)', 'thin'); dot(x + 10, BUS_V, 'var(--vcc)');
+  P(`M${x + 40} ${BB + 6} V${BUS_G}`, 'var(--gnd)', 'thin'); dot(x + 40, BUS_G, 'var(--gnd)');
+  P(`M${x + 75} ${BB + 6} V${BUS_E}`, 'var(--en)', 'thin'); dot(x + 75, BUS_E, 'var(--en)');
+  P(`M${x + 140} ${BB + 6} V${ESPY}`, 'var(--sig)', 'thin');
+  P(`M${x + 195} ${BB + 6} V${ESPY}`, 'var(--sig)', 'thin');
+  T(x + 140, ESPY + 18, b.gr2, 'pin', 'var(--sig)', 'middle');
+  T(x + 195, ESPY + 18, b.gl2, 'pin', 'var(--sig)', 'middle');
+});
+// bus lines to ESP right side
+const ex = lastX + 330;
+P(`M${xs[0] + 10} ${BUS_V} H${ex - 60} V${ESPY}`, 'var(--vcc)', 'thin');
+P(`M${xs[0] + 40} ${BUS_G} H${ex - 30} V${ESPY}`, 'var(--gnd)', 'thin');
+P(`M${xs[0] + 75} ${BUS_E} H${ex - 90} V${ESPY}`, 'var(--en)', 'thin');
+// ESP box (drawn after; labels on top)
+const box = el('rect', { x: xs[0] - 20, y: ESPY, width: ex - xs[0] + 20, height: 64, rx: 10, fill: '#e7f5ff', stroke: '#1c7ed6', 'stroke-width': 2 });
+svg.insertBefore(box, svg.firstChild);
+T(ex - 90, ESPY + 18, 'GPIO5', 'pin', 'var(--en)', 'middle');
+T(ex - 60, ESPY + 34, '3V3', 'pin', 'var(--vcc)', 'middle');
+T(ex - 30, ESPY + 18, 'GND', 'pin', 'var(--gnd)', 'middle');
+T(xs[0] - 6, ESPY + 52, 'ESP32-S3(MacとUSB接続)。起動時はGPIO5をLOWにして全消灯', 't');
+// ESP GND = battery − note
+T(16, 520, 'ESPのGND・HW-039の'); T(16, 536, 'GND・B−・バッテリー−は'); T(16, 552, 'すべて共通');
+</script>
+</main></body></html>
