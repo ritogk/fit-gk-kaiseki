@@ -21,11 +21,14 @@ class Engine:
         self.gamma = 2.2           # ESP のガンマ。1.0 で画面の%がそのまま出力の割合になる
         self.manual = dict.fromkeys(config.KEYS, 0.0)   # 手動フェーダー(チャンネルkey → %)
         self.trim = dict(config.TRIM)                   # 灯ごとの明るさの上限(%)。出力に掛ける
+        self.floor = dict(config.FLOOR)                 # 灯ごとの下限(%)。点いている間はこの値より暗くしない
         self.bump = False
         self.blackout = False
         self.out = [0.0] * len(config.KEYS)              # config.KEYS と同じ並び
         self.mirror = config.MIRROR is not None          # 左右対称モード(構成が対応していれば既定でON)
         self._pt = 0.0             # 速さを掛けて積算したパターン時間
+        self.split = False         # 左ビート・右演奏: 左は一定のビートを刻み、右は手動(キーボード等)だけで光る
+        self._bt = 0.0             # 左ビートの拍の時間(速さを掛けて積算)
         self.shuffle = False       # ランダム再生(一定時間ごとに別のパターンへ切り替える)
         self.shuffle_sec = 10.0    # ランダム再生の切り替え間隔(秒)
         self.shuffle_pool = None   # ランダム再生で選ぶパターンの key 一覧(None=全部)
@@ -70,12 +73,21 @@ class Engine:
                 self.pwm_freq = int(max(50, min(19000, float(v))))
             elif k == "gamma":
                 self.gamma = round(max(0.3, min(3.0, float(v))), 2)
+            elif k == "floor" and isinstance(v, dict):
+                for ck, cv in v.items():
+                    if ck in self.floor:
+                        self.floor[ck] = _clip(cv)
             elif k == "trim" and isinstance(v, dict):
                 for ck, cv in v.items():
                     if ck in self.trim:
                         self.trim[ck] = _clip(cv)
             elif k == "shuffle_sec":
                 self.shuffle_sec = max(2.0, min(120.0, float(v)))
+            elif k == "split":
+                self.split = bool(v)
+                if self.split:
+                    patterns.BY_KEY["beat"].reset()
+                    self._bt = 0.0
             elif k == "mirror":
                 self.mirror = bool(v) and config.MIRROR is not None
         elif t == "bump":
@@ -117,9 +129,10 @@ class Engine:
         """タップの間隔を、再生中パターンの1周期に合わせる。"""
         now = time.monotonic()
         self._taps = [x for x in self._taps if now - x < 2.5] + [now]
-        if len(self._taps) >= 2 and self.pattern:
+        key = "beat" if self.split else self.pattern   # 左ビート中はタップを左のビートの1拍に合わせる
+        if len(self._taps) >= 2 and key:
             iv = (self._taps[-1] - self._taps[0]) / (len(self._taps) - 1)
-            self.speed = max(0.1, min(8.0, patterns.BY_KEY[self.pattern].period / iv))
+            self.speed = max(0.1, min(8.0, patterns.BY_KEY[key].period / iv))
 
     # ---- 毎フレーム ----
     def tick(self, dt):
@@ -141,13 +154,29 @@ class Engine:
                 self._xf -= dt
                 if self._xf <= 0:
                     self._prev = None
+        if self.split:
+            # 左は一定のビート、右はパターンを止めて手動(キーボード・XYパッド・MIDI)だけにする
+            self._bt += dt * self.speed
+            beat = patterns.BY_KEY["beat"](self._bt, dt * self.speed, n)
+            k = self.pattern_level / 100.0
+            pat = [beat[i] * k if key in config.LEFT_KEYS else 0.0 for i, key in enumerate(config.KEYS)]
         m = self.master / 100.0
         out = []
         for key, pv in zip(config.KEYS, pat):
             v = 100.0 if self.bump else max(pv, self.manual[key])
-            out.append(0.0 if self.blackout else _clip(v * m * self.trim[key] / 100.0))
+            out.append(0.0 if self.blackout else self._shape(key, v * m))
         self.out = out
         return out
+
+    def _shape(self, key, v):
+        """0〜100 の値を、灯ごとの下限〜上限の範囲に割り付ける。0 のときだけ消す。
+        LEDによっては一定より暗くすると急に消えるので、点いている間は下限より下げない。"""
+        v = _clip(v)
+        if v < 0.05:
+            return 0.0
+        hi = self.trim[key]
+        lo = min(self.floor[key], hi)
+        return _clip(lo + (hi - lo) * v / 100.0)
 
     def snapshot(self):
         return {
@@ -158,11 +187,13 @@ class Engine:
             "pwm_freq": self.pwm_freq,
             "gamma": self.gamma,
             "mirror": self.mirror,
+            "split": self.split,
             "shuffle": self.shuffle,
             "shuffle_sec": self.shuffle_sec,
             "shuffle_left": round(max(0.0, self.shuffle_sec - self._shuf_t), 1) if self.shuffle else None,
             "manual": dict(self.manual),
             "trim": dict(self.trim),
+            "floor": dict(self.floor),
             "bump": self.bump,
             "blackout": self.blackout,
             "out": {k: round(v, 1) for k, v in zip(config.KEYS, self.out)},

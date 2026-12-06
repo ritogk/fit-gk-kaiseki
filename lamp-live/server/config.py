@@ -58,5 +58,7 @@ XY_2D = PROFILES[PROFILE].get("xy_2d", False)   # True: XYパッドの縦も位�
 # PAD_XY は各灯の升目の中心(x=0左〜1右, y=0下〜1上)。画面の升目の線も同じ割り方で描く。
 _NX = len({c["x"] for c in CHANNELS}); _NY = len({c["y"] for c in CHANNELS})
 PAD_XY = [((0.5 + c["x"] * (_NX - 1)) / _NX, 1 - (0.5 + c["y"] * (_NY - 1)) / _NY) for c in CHANNELS]
+FLOOR = {k: float(PROFILES[PROFILE].get("floor", {}).get(k, 0)) for k in KEYS}  # 灯ごとの下限(%)の既定値
 TRIM = {k: float(PROFILES[PROFILE].get("trim", {}).get(k, 100)) for k in KEYS}   # 灯ごとの上限(%)の既定値
+LEFT_KEYS = {c["key"] for c in CHANNELS if c["x"] < 0.5}   # 左右2列の構成で左側にある灯
 MIRROR = PROFILES[PROFILE].get("mirror")   # None なら対称モードなし

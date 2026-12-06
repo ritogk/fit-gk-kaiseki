@@ -422,10 +422,110 @@ class RippleTwist(RippleLR):
         return self.ripple(t, 2 * (y if side == 0 else 1 - y) / 1.0 * 0.9)
 
 
+class Chaos(Pattern):
+    """はちゃめちゃだけどノれる。128bpmの16分の升目で、左右の灯をばらばらに叩く。
+    1小節ぶんの打ち方を無作為に作って2回くり返し、少し変えてまた2回、と続けるのでリズムが残る。
+    1・3拍目はキック(両側の何灯か)、2・4拍目はスネア(片側まるごと)、裏はハイハット(1灯)。
+    4小節ごとの最後の1拍はフィルで、灯を順に駆け抜けて次の小節頭で全灯が光る。"""
+    key, label, period = "chaos", "はちゃめちゃ", 60 / 128   # period=1拍。タップで拍に合わせられる
+    spatial = True      # 左右対称モードでも左右を別々に光らせる
+
+    def reset(self):
+        self.lv = []
+        self.tau = []
+        self.step = -1
+        self.bar = None
+        self.bar_no = -1
+
+    def make_bar(self, n, old=None):
+        r = random.random
+        bar = []
+        for st in range(16):
+            if old and r() < 0.6:                       # 6割はそのまま残して、くり返し感を出す
+                bar.append(old[st])
+                continue
+            hits = []
+            if st in (0, 8) or (st % 4 == 0 and r() < 0.2):     # キック
+                hits = [(i, 1.0, 0.16) for i in random.sample(range(n), random.randint(2, max(2, n)))]
+            elif st in (4, 12):                                  # スネア: 片側まるごと
+                side = range(n // 2) if r() < 0.5 else range(n // 2, n)
+                hits = [(i, 1.0, 0.12) for i in side]
+            elif r() < 0.55:                                     # ハイハット: 1灯
+                hits = [(random.randrange(n), 0.45 + 0.4 * r(), 0.06)]
+                if r() < 0.25:                                   # ときどき反対側にも
+                    hits.append((n - 1 - hits[0][0], 0.35, 0.06))
+            bar.append(hits)
+        return bar
+
+    def fill(self, n, k):
+        """4小節目の最後の1拍(16分4つ)。灯を順に2つずつ駆け抜ける。"""
+        order = list(range(n)) if self.bar_no % 8 == 3 else list(range(n))[::-1]
+        return [(order[(2 * k + j) % n], 0.9, 0.07) for j in range(2)]
+
+    def __call__(self, t, dt, n):
+        if len(self.lv) != n:
+            self.lv, self.tau = [0.0] * n, [0.1] * n
+        step = int(t / (self.period / 4))
+        while self.step < step:                          # 取りこぼした16分も順に処理する
+            self.step += 1
+            st, bar_no = self.step % 16, self.step // 16
+            if bar_no != self.bar_no:
+                if self.bar is None or bar_no % 2 == 0:
+                    self.bar = self.make_bar(n, self.bar)
+                self.bar_no = bar_no
+                if bar_no % 4 == 0 and bar_no > 0:       # フィルのあとの小節頭は全灯
+                    for i in range(n):
+                        self.lv[i], self.tau[i] = 1.0, 0.25
+            hits = self.fill(n, st - 12) if bar_no % 4 == 3 and st >= 12 else self.bar[st]
+            for i, a, tau in hits:
+                if a >= self.lv[i]:
+                    self.lv[i], self.tau[i] = a, tau
+        for i in range(n):
+            self.lv[i] *= math.exp(-dt / self.tau[i])
+        return [100 * v for v in self.lv]
+
+
+class FlowSeq(RippleLR):
+    """ふわっと流れる光の組曲。1回の流れを period 秒とし、8回で1巡する。
+    左↑右↓を2回 → 左↓右↑を2回 → 両側↑を2回 → 両側↓を2回、をくり返す。"""
+    key, label, period = "flowseq", "ふわっと流れ", 1.3
+    # (左の向き, 右の向き)。+1=↑(下から上) -1=↓(上から下)
+    SEQ = [(+1, -1)] * 2 + [(-1, +1)] * 2 + [(+1, +1)] * 2 + [(-1, -1)] * 2
+    SIGMA = 0.3     # 光の帯の太さ(上下の並び全体を1とした幅)
+
+    def __call__(self, t, dt, n):
+        k = int(t // self.period)
+        dirs = self.SEQ[k % len(self.SEQ)]
+        prog = -0.9 + 2.8 * ease((t % self.period) / self.period)   # 帯の中心。端の外から入って反対の外へ抜ける
+        out = []
+        for side, d, y in self.lamps(n):
+            u = 1 - y if dirs[side] > 0 else y                 # 流れの起点(0)から見た位置。↑なら下のバックが起点
+            v = math.exp(-((prog - u) ** 2) / (2 * self.SIGMA ** 2))
+            out.append(100 * (0.04 + 0.96 * v))
+        return out
+
+
+class Beat(Pattern):
+    """一定のリズムを刻む4つ打ち(120bpm)。拍ごとに縦の列全体が脈打ち、裏拍でテールだけが軽く光る。
+    左ビート・右演奏モードの左側で使う。"""
+    key, label, period = "beat", "ビート", 0.5    # period=1拍
+
+    def __call__(self, t, dt, n):
+        p = t % self.period
+        kick = pulse(p, 0.12, rise=0.03)
+        off = pulse((t + self.period / 2) % self.period, 0.07, rise=0.03)
+        out = []
+        for side, d, y in RippleLR.lamps(self, n):
+            row_k = 1.0 - 0.25 * (1 - y)           # キックは下(バック)ほど強い
+            row_o = 1.0 - y                         # 裏拍は上(テール)だけ
+            out.append(100 * min(1.0, 0.05 + 0.95 * row_k * kick + 0.45 * row_o * off))
+        return out
+
+
 ALL = [Breathe(), Alt(), Wave(), FastWave(), Heartbeat(), PingPong(),
        Strobe(), Flicker(), Sparkle(), Creature(), Orbit(), Flow(), Null2(),
        CalmBeat(), BreathBeat(), RippleBeat(), FlowBeat(), RisingBeat(),
-       RippleAlt(), RippleEcho(), RippleDrift(), RippleSway(), RippleTwist()]
+       RippleAlt(), RippleEcho(), RippleDrift(), RippleSway(), RippleTwist(), Chaos(), FlowSeq(), Beat()]
 BY_KEY = {p.key: p for p in ALL}
 for _p in ALL:
     _p.reset()

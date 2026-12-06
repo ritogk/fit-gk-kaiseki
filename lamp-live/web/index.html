@@ -30,6 +30,7 @@ main{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1.3fr);ga
 .btn small{display:block;font-size:10px;font-weight:400;color:var(--sub)}
 #bump.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
 #blackout.on{background:var(--ink);color:#fff}
+#split.on{background:var(--acc2);border-color:var(--acc2);color:#fff}#split.on small{color:#fff}
 #shuffle.on{background:var(--acc);border-color:var(--acc);color:#fff}#shuffle.on small{color:#fff}
 #mirror.on{background:var(--acc);border-color:var(--acc);color:#fff}#mirror.on small{color:#fff}
 #reset{background:#fff;color:var(--red);border-color:var(--red)}
@@ -101,10 +102,10 @@ kbd{font:11px ui-monospace,monospace;background:#f0f0eb;border:1px solid var(--l
       <h2>ミックス</h2>
       <div class="fader"><label>マスター</label><input type="range" id="master" min="0" max="100" step="0.5" value="100"><output id="omaster">100</output></div>
       <div class="fader"><label>パターン量</label><input type="range" id="plevel" min="0" max="100" step="0.5" value="100"><output id="oplevel">100</output></div>
-      <div class="row" id="mirrorRow" style="display:none;margin:0 0 4px"><button class="btn" id="mirror" style="height:48px">左右対称<small>同じ位置の左右の灯を同じ動きにする / M</small></button></div>
+      <div class="row" id="mirrorRow" style="display:none;margin:0 0 4px"><button class="btn" id="mirror" style="height:48px">左右対称<small>同じ位置の左右の灯を同じ動きにする / M</small></button><button class="btn" id="split" style="height:48px">左ビート・右演奏<small>左は一定のリズム、右はキーで操作 / P</small></button></div>
       <div class="fader"><label>速さ</label><input type="range" id="speed" min="-2" max="3" step="0.01" value="0"><output id="ospeed">1.00×</output></div>
       <div class="keys">
-        <kbd>1</kbd>〜<kbd>0</kbd> パターン切替(同じキーで停止) ・ <kbd>Space</kbd> フラッシュ ・ <kbd>T</kbd> タップ ・ <kbd>R</kbd> ランダム再生 ・ <kbd>B</kbd> ブラックアウト ・ <kbd>Esc</kbd> 全停止 ・ <kbd>↑</kbd><kbd>↓</kbd> マスター ・ <kbd>←</kbd><kbd>→</kbd> 速さ
+        <kbd>1</kbd>〜<kbd>0</kbd> パターン切替(同じキーで停止) ・ <kbd>Space</kbd> フラッシュ ・ <kbd>T</kbd> タップ ・ <kbd>P</kbd> 左ビート・右演奏 ・ <kbd>R</kbd> ランダム再生 ・ <kbd>B</kbd> ブラックアウト ・ <kbd>Esc</kbd> 全停止 ・ <kbd>↑</kbd><kbd>↓</kbd> マスター ・ <kbd>←</kbd><kbd>→</kbd> 速さ
       </div>
     </div>
     <div class="card" style="margin-top:12px">
@@ -129,6 +130,12 @@ kbd{font:11px ui-monospace,monospace;background:#f0f0eb;border:1px solid var(--l
       <div class="row"><button class="btn" id="g1" style="height:44px">ガンマ 1.0<small>画面の%=出力の割合</small></button><button class="btn" id="g22" style="height:44px">ガンマ 2.2<small>LED向けの体感補正</small></button></div>
       <div class="keys">灯ごとの明るさの上限です。どの操作で点けても、出力はこの%を超えません。</div>
       <div id="tfaders"></div>
+      <div id="backbox" style="display:none">
+        <h2 style="margin-top:14px">バックランプの調整</h2>
+        <div class="keys">下限は、点いている間これより暗くしない値です。バックが暗いところで急に消えるときは、「消え方テスト」で6秒かけて明るさを上げ下げし、消える直前の値まで下限を上げてください。</div>
+        <div id="ffaders"></div>
+        <div class="row"><button class="btn" id="backtest" style="height:44px">消え方テスト<small>バックだけを0→上限→0とゆっくり動かす</small></button></div>
+      </div>
       <div class="scope"><canvas id="wave"></canvas><canvas id="curve"></canvas></div>
       <div class="keys" id="duty"></div>
       <div class="keys">波形は設定値から計算した図で、実測ではありません。左の図は出力端子の電圧(12Vと0V)、右の図はガンマのカーブ(横=画面の%、縦=出力の割合)です。</div>
@@ -184,6 +191,7 @@ function render(m){
   $('blackout').classList.toggle('on', m.blackout);
   $('mirror').classList.toggle('on', !!m.mirror);
   $('shuffle').classList.toggle('on', !!m.shuffle);
+  $('split').classList.toggle('on', !!m.split);
   $('shufinfo').textContent = m.shuffle ? `再生中: ${(patterns.find(p => p.key === m.pattern) || {}).label || ''} ・ 次まで ${Math.ceil(m.shuffle_left)}秒 / R` : '一定時間ごとに別のパターンへ切り替える / R';
   if (m.shuffle_sec != null) setSlider('shufsec', m.shuffle_sec, 'oshufsec', v => Math.round(v) + 's');
   setSlider('master', m.master, 'omaster');
@@ -199,6 +207,7 @@ function render(m){
   for (const c of chans) setSlider('m_' + c.key, m.manual[c.key], 'om_' + c.key);
   if (!dragging.has('freq')) $('freq').value = sliderFromFreq(m.pwm_freq);
   $('ofreq').textContent = m.pwm_freq + 'Hz';
+  if (m.floor) for (const c of chans) if ($('f_' + c.key)) setSlider('f_' + c.key, m.floor[c.key], 'of_' + c.key, v => (+v).toFixed(1));
   if (m.trim) for (const c of chans) if ($('t_' + c.key)) setSlider('t_' + c.key, m.trim[c.key], 'ot_' + c.key);
   setSlider('gamma', m.gamma, 'ogamma', v => (+v).toFixed(1));
   const d = v => (Math.pow(v / 100, m.gamma) * 100).toFixed(1);
@@ -292,6 +301,23 @@ fetch('/api/config').then(r => r.json()).then(cfg => {
   $('tfaders').innerHTML = chans.map(c =>
     `<div class="fader"><label>${c.label}上限</label><input type="range" id="t_${c.key}" min="0" max="100" step="1" value="100"><output id="ot_${c.key}">100</output></div>`).join('');
   for (const c of chans) bindRange('t_' + c.key, v => send({t:'set', key:'trim', value:{[c.key]: v}}));
+  const backs = chans.filter(c => /バック/.test(c.label));
+  if (backs.length){
+    $('backbox').style.display = '';
+    $('ffaders').innerHTML = backs.map(c =>
+      `<div class="fader"><label>${c.label}下限</label><input type="range" id="f_${c.key}" min="0" max="40" step="0.5" value="0"><output id="of_${c.key}">0</output></div>`).join('');
+    for (const c of backs) bindRange('f_' + c.key, v => send({t:'set', key:'floor', value:{[c.key]: v}}));
+    $('backtest').onclick = () => {
+      const t0 = performance.now(), keys = backs.map(c => c.key), btn = $('backtest');
+      btn.disabled = true;
+      const step = t => {
+        const p = (t - t0) / 6000, v = p >= 1 ? 0 : 100 * (1 - Math.abs(2 * p - 1));
+        const m = {t:'manual'}; keys.forEach(k => m[k] = Math.round(v * 2) / 2); send(m);
+        if (p < 1) requestAnimationFrame(step); else btn.disabled = false;
+      };
+      requestAnimationFrame(step);
+    };
+  }
   if (xy2d){
     // XYパッド上に灯の位置を書く。点を灯に重ねるとその灯が全開になる
     $('xyl').remove(); $('xyr').remove(); $('xyt').remove();
@@ -325,6 +351,7 @@ $('bump').addEventListener('pointerdown', bumpOn);
 $('tap').addEventListener('pointerdown', () => send({t:'tap'}));
 $('blackout').onclick = () => send({t:'blackout', on: !st.blackout});
 $('panic').onclick = () => send({t:'panic'});
+$('split').onclick = () => send({t:'set', key:'split', value: !st.split});
 $('shuffle').onclick = () => send({t:'shuffle', on: !st.shuffle});
 bindRange('shufsec', v => send({t:'set', key:'shuffle_sec', value:v}));
 $('mirror').onclick = () => send({t:'set', key:'mirror', value: !st.mirror});
@@ -485,6 +512,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyT') send({t:'tap'});
   else if (e.code === 'KeyB') send({t:'blackout', on: !st.blackout});
   else if (e.code === 'KeyM') send({t:'set', key:'mirror', value: !st.mirror});
+  else if (e.code === 'KeyP') send({t:'set', key:'split', value: !st.split});
   else if (e.code === 'KeyR') send({t:'shuffle', on: !st.shuffle});
   else if (e.code === 'KeyK'){ const ms = ['instant','env','step','scroll','strum']; kbSetMode(ms[(ms.indexOf(kb.mode) + 1) % ms.length]); }
   else if (e.code === 'Escape'){ kbReleaseAll(); LAMP_ORDER.forEach(k => { kbLv[k] = 0; midiLv[k] = 0; strumT[k] = -1e9; }); send({t:'panic'}); }
