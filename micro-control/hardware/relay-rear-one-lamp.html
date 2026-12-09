@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リア1灯 純正⇔GND側調光の切替配線(トグルだけで切替)</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --sub:#5b6675; --own:#f08c00; --ori:#7048e8; --line:#d5dae2; }
+* { -webkit-print-color-adjust:exact; print-color-adjust:exact; box-sizing:border-box; }
+body { margin:0; background:#f6f7f9; color:#1c2430; font:15px/1.75 -apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:1080px; margin:0 auto; padding:20px 16px 48px; }
+h1 { font-size:21px; margin:0 0 6px; } h2 { font-size:16px; margin:24px 0 8px; }
+p { margin:6px 0; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; overflow-x:auto; }
+svg { width:100%; min-width:860px; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; font-size:13px; }
+.t { font-weight:700; font-size:15px; } .s { font-size:12px; fill:var(--sub); } .pin { font-size:12px; font-weight:700; }
+.w { fill:none; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:10px 0; }
+.ctl button { font:inherit; font-size:15px; padding:8px 14px; border-radius:8px; border:1px solid #adb5bd; background:#fff; cursor:pointer; }
+.ctl button.on { background:#f08c00; color:#fff; border-color:#f08c00; }
+#msg { font-weight:700; min-height:1.7em; }
+pre { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:14px; line-height:1.5; overflow-x:auto; }
+table { border-collapse:collapse; width:100%; background:#fff; font-size:14px; }
+th,td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; } th { background:#eef2f7; }
+.warn { color:var(--pw); font-weight:700; }
+@media print { body { background:#fff; } .ctl { display:none; } svg { min-width:0; } }
+</style></head><body><main>
+
+<h1>リア1灯(テール右)を、車内トグル1個で純正⇔GND側調光に切り替える</h1>
+<p>ランプの2本の線(①＋と③戻り)を、リレー2chで「純正側」か「自作側」のどちらかにつなぎます。リレーは車内トグルだけで動かし、ESPはつなぎません。トグルOFFで純正、ONで自作になり、ESPはD4184に明るさの信号を送るだけです。</p>
+
+<pre>  純正 ① ─────NC┐
+                ├─COM──── ランプ ①(＋)
+  12V常時 ────NO┘
+                     ← ch1とch2は車内トグルで同時に動く
+  純正 ③ ─────NC┐
+                ├─COM──── ランプ ③(戻り)
+  D4184 LOAD ─NO┘</pre>
+
+<div class="ctl">
+  <button id="tg">車内トグル: OFF(純正)</button>
+  <label>ESPのPWM <input id="du" type="range" min="0" max="100" value="40" style="vertical-align:middle"> <b id="dv">40%</b></label>
+</div>
+<div id="msg"></div>
+
+<div class="card">
+<svg viewBox="0 0 1000 610" role="img" aria-label="トグルだけで切り替えるリア1灯の配線図">
+  <!-- IG + toggle -->
+  <rect x="20" y="60" width="150" height="40" rx="6" fill="#fff5f5" stroke="#e03131"/>
+  <text class="pin" x="30" y="78">IG 12V</text><text class="s" x="30" y="94">→ ヒューズ 2A</text>
+  <path class="w" d="M170 80 H190" stroke="#e03131"/>
+  <circle cx="192" cy="80" r="4" fill="#1c2430"/><circle cx="230" cy="80" r="4" fill="#1c2430"/>
+  <line id="tgarm" x1="192" y1="80" x2="228" y2="60" stroke="#1c2430" stroke-width="3" stroke-linecap="round"/>
+  <text class="pin" x="176" y="120">車内トグルSW</text>
+  <path id="w-tg" class="w" d="M230 80 H250 V100 H272" stroke="#e03131"/>
+
+  <!-- relay module -->
+  <rect x="260" y="40" width="340" height="300" rx="12" fill="#e9f2ff" stroke="#1971c2" stroke-width="2"/>
+  <text class="t" x="300" y="62" style="fill:#1864ab">青いリレーモジュール</text>
+  <rect x="272" y="88" width="20" height="124" fill="#ffe066" stroke="#e67700"/>
+  <text class="pin" x="298" y="104">VCC</text><text class="pin" x="298" y="144">IN1</text>
+  <text class="pin" x="298" y="174">IN2</text><text class="pin" x="298" y="204">GND</text>
+  <path class="w" d="M292 140 H286 M292 170 H286 M292 200 H286" stroke="#2f9e44" stroke-width="0"/>
+  <path class="w" d="M272 140 H264 V200 H272 M264 170 H272" stroke="#2f9e44" stroke-width="2.5"/>
+  <text class="s" x="270" y="232">IN1・IN2 → GND に短絡</text>
+  <rect x="272" y="252" width="20" height="74" fill="#ffe066" stroke="#e67700"/>
+  <text class="pin" x="298" y="266">JD-VCC</text><text class="pin" x="298" y="292">VCC</text><text class="pin" x="298" y="318">GND</text>
+  <rect x="268" y="258" width="28" height="34" rx="4" fill="none" stroke="#1c2430" stroke-width="2.5"/>
+  <text class="s" x="300" y="246">ジャンパは付けたまま</text>
+
+  <!-- ch1 -->
+  <rect x="370" y="62" width="150" height="100" rx="8" fill="#1c7ed6"/>
+  <text class="pin" x="378" y="80" style="fill:#fff">ch1(＋側)</text>
+  <rect id="c1" x="378" y="90" width="22" height="58" rx="3" fill="#a5d8ff" stroke="#fff"/>
+  <circle cx="430" cy="110" r="5" fill="#fff"/><circle cx="505" cy="80" r="5" fill="#fff"/><circle cx="505" cy="140" r="5" fill="#fff"/>
+  <line id="a1" x1="430" y1="110" x2="501" y2="137" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="530" y="64" width="40" height="92" rx="4" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="538" y="85" style="fill:#fff">NO</text><text class="pin" x="533" y="115" style="fill:#fff">COM</text><text class="pin" x="538" y="145" style="fill:#fff">NC</text>
+  <path class="w" d="M505 80 H530 M430 110 H530 M505 140 H530" stroke="#fff" stroke-width="2"/>
+
+  <!-- ch2 -->
+  <rect x="370" y="192" width="150" height="100" rx="8" fill="#1c7ed6"/>
+  <text class="pin" x="378" y="210" style="fill:#fff">ch2(−側)</text>
+  <rect id="c2" x="378" y="220" width="22" height="58" rx="3" fill="#a5d8ff" stroke="#fff"/>
+  <circle cx="430" cy="240" r="5" fill="#fff"/><circle cx="505" cy="210" r="5" fill="#fff"/><circle cx="505" cy="270" r="5" fill="#fff"/>
+  <line id="a2" x1="430" y1="240" x2="501" y2="267" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="530" y="194" width="40" height="92" rx="4" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="538" y="215" style="fill:#fff">NO</text><text class="pin" x="533" y="245" style="fill:#fff">COM</text><text class="pin" x="538" y="275" style="fill:#fff">NC</text>
+  <path class="w" d="M505 210 H530 M430 240 H530 M505 270 H530" stroke="#fff" stroke-width="2"/>
+
+  <!-- right boxes -->
+  <rect x="760" y="40" width="220" height="110" rx="10" fill="#fff" stroke="#495057" stroke-width="2"/>
+  <text class="t" x="772" y="62">ランプ(テール右)</text>
+  <text class="pin" x="772" y="84" style="fill:#d9480f">① ＋</text>
+  <text class="pin" x="772" y="124">③ 戻り</text>
+  <circle id="lamp" cx="935" cy="100" r="26" fill="#ffe066" stroke="#b08900" stroke-width="2"/>
+  <text class="s" x="772" y="142" id="lamptxt"></text>
+
+  <rect x="760" y="190" width="220" height="100" rx="10" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+  <text class="t" x="772" y="210" style="fill:#5f3dc4">車体側の純正カプラー</text>
+  <text class="pin" x="772" y="229" style="fill:#d9480f">① 純正＋(ライトSW)</text>
+  <text class="pin" x="772" y="264">③ 純正の戻り</text>
+  <text class="s" x="772" y="284">抜いて中継ハーネスに差す</text>
+
+  <rect x="760" y="330" width="220" height="40" rx="8" fill="#fff5f5" stroke="#e03131"/>
+  <text class="pin" x="772" y="355">12V常時(バッテリー＋→ヒューズ5A)</text>
+
+  <rect x="760" y="560" width="220" height="40" rx="8" fill="#f1f3f5" stroke="#343a40"/>
+  <text class="pin" x="772" y="585">バッテリー−(車体GND)</text>
+
+  <!-- COM -> lamp -->
+  <path id="w-com1" class="w" d="M570 110 H700 V80 H760" stroke="#7048e8"/>
+  <path id="w-com2" class="w" d="M570 240 H720 V231 A6 6 0 0 0 720 219 V120 H760" stroke="#7048e8"/>
+  <!-- NC -> 純正 -->
+  <path id="w-nc1" class="w" d="M570 140 H680 V225 H760" stroke="#7048e8"/>
+  <path id="w-nc2" class="w" d="M570 270 H700 V260 H760" stroke="#7048e8"/>
+  <!-- NO1 <- 12V常時 (over the top) -->
+  <path id="w-no1" class="w" d="M570 80 H610 V20 H990 V350 H980" stroke="#e03131"/>
+  <!-- 12V常時 -> D4184 + -->
+  <path class="w" d="M760 350 H650 V410 H600" stroke="#e03131"/>
+  <!-- NO2 -> LOAD -->
+  <path id="w-no2" class="w" d="M570 210 H630 V264 A6 6 0 0 1 630 276 V450 H600" stroke="#f08c00"/>
+
+  <!-- D4184 -->
+  <rect x="300" y="380" width="300" height="140" rx="12" fill="#fff4e6" stroke="#f08c00" stroke-width="2"/>
+  <text class="t" x="312" y="402" style="fill:#d9480f">D4184基板</text>
+  <rect x="312" y="410" width="20" height="70" fill="#51cf66" stroke="#2b8a3e"/>
+  <text class="pin" x="338" y="426" style="fill:#2b8a3e">PWM</text><text class="pin" x="338" y="474" style="fill:#4c6ef5">GND</text>
+  <rect id="fet" x="420" y="436" width="70" height="28" rx="4" fill="#dee2e6" stroke="#868e96"/>
+  <text class="s" x="428" y="455" id="fettxt">FET OFF</text>
+  <rect x="580" y="396" width="20" height="108" fill="#74c0fc" stroke="#1864ab"/>
+  <text class="pin" x="572" y="414" text-anchor="end" style="fill:#d9480f">＋</text>
+  <text class="pin" x="572" y="454" text-anchor="end">LOAD</text>
+  <text class="pin" x="572" y="494" text-anchor="end">−</text>
+  <text class="s" x="312" y="512">緑側(ESP)と青側(車)は中で分離</text>
+
+  <!-- ESP -->
+  <rect x="20" y="380" width="170" height="130" rx="10" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2"/>
+  <text class="t" x="34" y="404">リアESP32</text>
+  <text class="s" x="34" y="422">リレーとはつながない</text>
+  <text class="pin" x="182" y="424" text-anchor="end">GPIO4</text>
+  <text class="pin" x="182" y="474" text-anchor="end">GND</text>
+  <path id="w-pwm" class="w" d="M190 420 H312" stroke="#2f9e44"/>
+  <path class="w" d="M190 470 H312" stroke="#748ffc" stroke-dasharray="6 4"/>
+
+  <!-- GNDs -> battery - -->
+  <path class="w" d="M272 318 H250 V590 H760" stroke="#343a40"/>
+  <path class="w" d="M600 490 H720 V590" stroke="#343a40"/>
+  <circle cx="720" cy="590" r="5" fill="#343a40"/>
+</svg>
+</div>
+<p class="s">線の交差は、点(●)がなければつながっていません。半円で跨いでいるところも、つながっていません。</p>
+
+<h2>結線表(1灯ぶん・11本)</h2>
+<table>
+  <tr><th>#</th><th>から</th><th>へ</th><th>役割</th></tr>
+  <tr><td>1</td><td>車体側純正カプラー ①</td><td>リレー ch1 NC</td><td>純正モードの＋</td></tr>
+  <tr><td>2</td><td>車体側純正カプラー ③</td><td>リレー ch2 NC</td><td>純正モードの戻り</td></tr>
+  <tr><td>3</td><td>リレー ch1 COM</td><td>ランプ ①</td><td>ランプの＋</td></tr>
+  <tr><td>4</td><td>リレー ch2 COM</td><td>ランプ ③</td><td>ランプの戻り</td></tr>
+  <tr><td>5</td><td>12V常時(ヒューズ5A後)</td><td>リレー ch1 NO と D4184 ＋</td><td>自作モードの＋と基板の電源</td></tr>
+  <tr><td>6</td><td>リレー ch2 NO</td><td>D4184 LOAD</td><td>自作モードの戻り(ここをPWMで切る)</td></tr>
+  <tr><td>7</td><td>D4184 −</td><td>バッテリー−</td><td>基板の戻り</td></tr>
+  <tr><td>8</td><td>IG 12V(ヒューズ2A後)</td><td>車内トグル → リレー VCC</td><td>リレーの電源(ジャンパでJD-VCCにも入る)</td></tr>
+  <tr><td>9</td><td>リレー GND</td><td>バッテリー−</td><td>リレーの電源の戻り</td></tr>
+  <tr><td>10</td><td>リレー IN1・IN2</td><td>リレー GND(基板上で短絡)</td><td>電源が来たら常にON</td></tr>
+  <tr><td>11</td><td>ESP GPIO4 と GND</td><td>D4184 PWM と GND(緑側)</td><td>明るさ</td></tr>
+</table>
+<p>灯具の電流が流れる1〜7は0.75sq以上、8〜10は0.5sq、11は信号線で足ります。前のESPで切り替える案と比べて、ESPからリレーへの線(3V3とSEL)がなくなり、ESPと車体GNDを分ける注意もリレー側では要らなくなりました。</p>
+
+<h2>状態ごとの動き</h2>
+<table>
+  <tr><th>車内トグル</th><th>リレー</th><th>ランプ</th></tr>
+  <tr><td>OFF</td><td>電源なし → NC</td><td>純正のライトSWどおり(走行中はここ)</td></tr>
+  <tr><td>ON</td><td>電源あり・INはLOW → NO</td><td>12V常時とD4184でPWM調光(ESP停止中は消灯)</td></tr>
+  <tr><td>キーOFF</td><td>IGなし → NC</td><td>純正(消灯)</td></tr>
+</table>
+
+<h2>作る前に確かめること</h2>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>③が戻り線か</td><td>③がGND(戻り)であることは、2026-12-09にテスターで確認済みです。</td></tr>
+  <tr><td>INをGNDに短絡して動くか</td><td>ジャンパ付き・VCCに12Vを入れ、IN1とIN2をGNDにつないだとき2chともカチッと切り替わり、12Vを切ると戻るかを机上で確認します(推測、現物で要確認)。</td></tr>
+  <tr><td>トグルの定格</td><td>リレー2個のコイルで約60mA(推定)なので、DC12Vで1A以上の小型トグルで足ります。</td></tr>
+  <tr><td>切替は停車中に</td><td>切替の瞬間にランプが一瞬消えます。走行中はトグルをOFFのままにします。</td></tr>
+</table>
+
+<script>
+const $ = id => document.getElementById(id);
+let tg = false, tick = 0;
+function render(){
+  $('tg').textContent = '車内トグル: ' + (tg ? 'ON(自作)' : 'OFF(純正)'); $('tg').classList.toggle('on', tg);
+  $('dv').textContent = $('du').value + '%';
+  $('tgarm').setAttribute('y2', tg ? 80 : 60);
+  $('w-tg').setAttribute('stroke', tg ? '#e03131' : '#dee2e6');
+  $('c1').setAttribute('fill', tg ? '#ffa8a8' : '#a5d8ff'); $('c2').setAttribute('fill', tg ? '#ffa8a8' : '#a5d8ff');
+  $('a1').setAttribute('y2', tg ? 83 : 137); $('a2').setAttribute('y2', tg ? 213 : 267);
+  const p = '#7048e8', fp = '#d0bfff';
+  $('w-com1').setAttribute('stroke', tg ? '#e03131' : p);
+  $('w-com2').setAttribute('stroke', tg ? '#f08c00' : p);
+  $('w-nc1').setAttribute('stroke', tg ? fp : p); $('w-nc2').setAttribute('stroke', tg ? fp : p);
+  $('w-no1').setAttribute('stroke', tg ? '#e03131' : '#ffc9c9'); $('w-no2').setAttribute('stroke', tg ? '#f08c00' : '#ffd8a8');
+  $('lamptxt').textContent = tg ? ('自作PWM ' + $('du').value + '%') : '純正のライトSWどおり';
+  $('msg').textContent = tg ? 'トグルON: 2chともNO。ランプは12V常時とD4184につながり、ESPのPWMで明るさが変わります。'
+                            : 'トグルOFF: リレーに電源がなく2chともNC。ランプは純正のカプラーにつながっています。';
+  $('msg').style.color = tg ? 'var(--own)' : 'var(--ori)';
+}
+function anim(){
+  tick = (tick + 1) % 20;
+  const d = +$('du').value, hi = tick < d/5;
+  $('w-pwm').setAttribute('stroke', hi ? '#2f9e44' : '#b2f2bb');
+  $('fet').setAttribute('fill', hi ? '#ffd43b' : '#dee2e6'); $('fettxt').textContent = hi ? 'FET ON' : 'FET OFF';
+  const lit = tg ? (d ? 0.25 + 0.75*d/100 : 0) : 1;
+  $('lamp').setAttribute('fill', lit ? `rgba(255,212,59,${lit})` : '#dee2e6');
+}
+$('tg').onclick = () => { tg = !tg; render(); };
+$('du').oninput = render;
+render(); setInterval(anim, 60);
+</script>
+</main></body></html>

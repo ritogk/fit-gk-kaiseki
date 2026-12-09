@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青いリレーモジュール(8ch)で何ができるか</title>
+<style>
+:root { --pw:#e03131; --gnd:#343a40; --sig:#2f9e44; --sub:#6b7280; --blue:#1c7ed6; --own:#f08c00; --ori:#7048e8; }
+body { margin:0; background:#f4f5f7; color:#1c2430; font-family:-apple-system,"Hiragino Sans",sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+h1 { font-size:21px; margin:8px 0; } h2 { font-size:17px; margin:22px 0 6px; }
+p { line-height:1.75; margin:8px 0; }
+.card { background:#fff; border:1px solid #dde1e6; border-radius:12px; padding:12px; margin:10px 0; }
+.lead { font-size:16px; background:#e7f5ff; border:1px solid #a5d8ff; border-radius:10px; padding:10px 14px; }
+svg { width:100%; height:auto; display:block; }
+text { font-family:inherit; fill:#1c2430; }
+.t { font-weight:700; font-size:15px; } .s { font-size:12px; fill:var(--sub); } .pin { font-size:12px; font-weight:700; }
+.w { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+.ctl button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid #adb5bd; background:#fff; cursor:pointer; }
+.ctl button.sel, .ctl button.sel:hover { background:#1c7ed6; color:#fff; border-color:#1c7ed6; }
+#msg { font-size:16px; font-weight:700; min-height:1.7em; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { border:1px solid #dde1e6; padding:7px 9px; text-align:left; vertical-align:top; line-height:1.6; }
+th { background:#f1f3f5; }
+.warn { color:var(--pw); font-weight:700; }
+.mini { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.mini .card { margin:0; }
+.mini h3 { font-size:15px; margin:2px 0 6px; }
+@media (max-width:700px) { .mini { grid-template-columns:1fr; } }
+@media print { .ctl { display:none; } body { background:#fff; } }
+</style></head><body><main>
+
+<h1>青いリレーモジュール(Reland Sun 8ch・12V)で何ができるか</h1>
+<p class="lead">このモジュールは、ESP32の弱い信号(3.3V・数mA)で、灯具に流れる12V・数Aの電気の通り道を切り替えるスイッチです。1枚に8個入っているので、8灯をそれぞれ別々に切り替えられます。このプロジェクトでは「純正の配線で光らせる」か「自作回路で光らせる」かを灯具ごとに選ぶために使います。</p>
+
+<h2>1. 1チャンネルの中身と、つなぎ方</h2>
+<p>下の図は8個のうち1個(ch1)を取り出したものです。ボタンを押すと、信号と電源の状態に応じてリレーの接点が動き、ランプがどちらの回路から電気をもらうかが変わります。</p>
+
+<div class="ctl">
+  <button id="b-norm" class="sel">ふだん(純正で点灯)</button>
+  <button id="b-own">ESPがIN1をLOWにする(自作へ切替)</button>
+  <button id="b-espoff">ESPが止まった・線が抜けた</button>
+  <button id="b-keyoff">キーOFF(IG 12Vなし)</button>
+</div>
+<div id="msg"></div>
+
+<div class="card">
+<svg viewBox="0 0 1000 560" role="img" aria-label="リレーモジュール1チャンネルの配線図">
+  <!-- ===== ESP32 ===== -->
+  <rect x="16" y="150" width="140" height="210" rx="10" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2"/>
+  <text class="t" x="52" y="176">ESP32</text>
+  <text class="s" x="30" y="196" id="esptxt">動作中</text>
+  <text class="pin" x="112" y="224" text-anchor="end">3V3</text>
+  <text class="pin" x="112" y="264" text-anchor="end">GPIO</text>
+  <text class="pin" x="112" y="304" text-anchor="end">GND</text>
+  <circle cx="148" cy="220" r="5" fill="#e03131"/><circle cx="148" cy="260" r="5" fill="#2f9e44"/><circle cx="148" cy="300" r="5" fill="#343a40"/>
+
+  <!-- ===== module board ===== -->
+  <rect x="230" y="60" width="430" height="470" rx="12" fill="#e9f2ff" stroke="#1971c2" stroke-width="2"/>
+  <text class="t" x="244" y="84" style="fill:#1864ab">リレーモジュール(青い基板)の ch1</text>
+  <line x1="430" y1="95" x2="430" y2="520" stroke="#868e96" stroke-width="2" stroke-dasharray="6 6"/>
+  <text class="s" x="246" y="512">信号側(3.3V)</text>
+  <text class="s" x="442" y="512">リレー側(12V)</text>
+
+  <!-- input header -->
+  <rect x="236" y="200" width="22" height="120" fill="#ffe066" stroke="#e67700"/>
+  <text class="pin" x="264" y="224">VCC</text>
+  <text class="pin" x="264" y="264">IN1</text>
+  <text class="pin" x="264" y="304">GND</text>
+  <text class="s" x="240" y="192">入力ピン</text>
+
+  <!-- wires ESP -> header -->
+  <path id="w-3v3" class="w" d="M153 220 H236" stroke="#e03131"/>
+  <path id="w-in" class="w" d="M153 260 H236" stroke="#2f9e44"/>
+  <path class="w" d="M153 300 H236" stroke="#343a40"/>
+
+  <!-- opto -->
+  <rect x="330" y="228" width="80" height="70" rx="8" fill="#fff" stroke="#868e96" stroke-width="2"/>
+  <text class="s" x="336" y="246">光で伝える部品</text>
+  <text class="s" x="336" y="262">(オプトカプラ)</text>
+  <circle id="opto" cx="370" cy="280" r="9" fill="#dee2e6" stroke="#868e96"/>
+  <path class="w" d="M300 220 H350 V228" stroke="#fab005" stroke-width="2"/>
+  <path class="w" d="M300 260 H330" stroke="#2f9e44" stroke-width="2"/>
+
+  <!-- JD-VCC jumper block -->
+  <rect x="236" y="380" width="22" height="100" fill="#ffe066" stroke="#e67700"/>
+  <text class="pin" x="264" y="400">JD-VCC</text>
+  <text class="pin" x="264" y="434">VCC</text>
+  <text class="pin" x="264" y="468">GND</text>
+  <text class="s" x="320" y="400">← ここに IG 12V</text>
+  <text class="s" x="320" y="418" style="fill:var(--pw)">黄色いジャンパは外す</text>
+  <text class="s" x="320" y="468">← 車のGND</text>
+  <path id="w-ig" class="w" d="M90 540 V420 H200 V396 H236" stroke="#e03131"/>
+  <path class="w" d="M60 540 V464 H236" stroke="#343a40"/>
+  <rect x="20" y="520" width="170" height="30" rx="6" fill="#fff5f5" stroke="#e03131"/>
+  <text class="pin" x="30" y="540" id="igtxt">IG 12V(キーON) / GND</text>
+
+  <!-- coil driver -> relay -->
+  <path id="w-coil" class="w" d="M410 263 H470" stroke="#adb5bd"/>
+  <path id="w-jd" class="w" d="M258 396 H440 V330 H470" stroke="#e03131" stroke-width="2"/>
+
+  <!-- relay body -->
+  <rect x="470" y="160" width="160" height="220" rx="8" fill="#1c7ed6" stroke="#1864ab" stroke-width="2"/>
+  <text class="t" x="482" y="182" style="fill:#fff">リレー(青い箱)</text>
+  <!-- coil -->
+  <rect id="coil" x="486" y="240" width="40" height="100" rx="4" fill="#a5d8ff" stroke="#fff" stroke-width="2"/>
+  <text class="s" x="487" y="360" style="fill:#fff">コイル</text>
+  <text class="s" x="487" y="374" style="fill:#fff" id="coiltxt">OFF</text>
+  <!-- contacts -->
+  <circle cx="612" cy="210" r="6" fill="#fff"/>  <!-- NO -->
+  <circle cx="612" cy="350" r="6" fill="#fff"/>  <!-- NC -->
+  <circle cx="560" cy="280" r="6" fill="#fff"/>  <!-- COM pivot -->
+  <line id="arm" x1="560" y1="280" x2="608" y2="346" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- relay LED -->
+  <circle id="rled" cx="600" cy="110" r="9" fill="#495057" stroke="#212529"/>
+  <text class="s" x="540" y="114">表示LED</text>
+
+  <!-- screw terminals -->
+  <rect x="640" y="190" width="40" height="180" rx="4" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="646" y="214" style="fill:#fff">NO</text>
+  <text class="pin" x="642" y="284" style="fill:#fff">COM</text>
+  <text class="pin" x="646" y="354" style="fill:#fff">NC</text>
+  <text class="s" x="632" y="186">ねじ端子</text>
+  <path class="w" d="M612 210 H640" stroke="#fff" stroke-width="3"/>
+  <path class="w" d="M560 280 H640" stroke="#fff" stroke-width="3"/>
+  <path class="w" d="M612 350 H640" stroke="#fff" stroke-width="3"/>
+
+  <!-- right side: sources and lamp -->
+  <path id="w-own" class="w" d="M680 210 H780" stroke="#f08c00"/>
+  <path id="w-com" class="w" d="M680 280 H780" stroke="#adb5bd"/>
+  <path id="w-ori" class="w" d="M680 350 H780" stroke="#7048e8"/>
+
+  <rect x="780" y="180" width="200" height="60" rx="8" fill="#fff4e6" stroke="#f08c00" stroke-width="2"/>
+  <text class="t" x="792" y="204" style="fill:#d9480f">自作回路の出力</text>
+  <text class="s" x="792" y="224">BTS / D4184(ESPで調光)</text>
+
+  <rect x="780" y="250" width="200" height="60" rx="8" fill="#fff" stroke="#495057" stroke-width="2"/>
+  <circle id="lamp" cx="950" cy="280" r="18" fill="#dee2e6" stroke="#868e96" stroke-width="2"/>
+  <text class="t" x="792" y="274">灯具(ランプ)</text>
+  <text class="s" x="792" y="294" id="lamptxt">電気の出どころ: 純正</text>
+
+  <rect x="780" y="320" width="200" height="60" rx="8" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+  <text class="t" x="792" y="344" style="fill:#5f3dc4">純正の配線</text>
+  <text class="s" x="792" y="364">車のスイッチ・リレーから</text>
+</svg>
+</div>
+
+<p>動きの順番は次のとおりです。ESPがIN1をLOWにすると、オプトカプラの中のLEDが光り、その光を受けた側がIG 12Vでコイルに電流を流します。コイルが磁石になって接点を引き寄せるので、ランプにつながるCOMが、NC(純正)からNO(自作)へ切り替わります。</p>
+<p>反対に、コイルに電流が流れない状態では、接点はばねでNC側に戻ります。そのため、ESPが止まっても、線が抜けても、キーをOFFにしても、ランプは必ず純正の配線に戻ります。これがこの使い方の安全装置(フェールセーフ)です。</p>
+
+<h2>2. 端子の意味</h2>
+<table>
+  <tr><th>端子</th><th>意味</th><th>このプロジェクトでつなぐもの</th></tr>
+  <tr><td>VCC(入力側)</td><td>オプトカプラのLED用の電源です。</td><td>ESPの3V3</td></tr>
+  <tr><td>IN1〜IN8</td><td>切替の指示です。LOWでON(コイルに通電)、HIGHか未接続でOFFになります(要実物確認)。</td><td>ESPのGPIO(1chに1本)</td></tr>
+  <tr><td>GND(入力側)</td><td>電源側GNDと基板上でつながっていることが多い端子です(要導通確認)。</td><td class="warn">つながない(ESPのGNDと車体GNDが一緒になるため)。図の黒線は一般的な説明用です。</td></tr>
+  <tr><td>JD-VCC</td><td>コイルを動かす電源です。ジャンパを外すと、入力側と電気的に分けられます。</td><td>IG 12V(キーONのときだけ来る12V)</td></tr>
+  <tr><td>COM</td><td>接点の共通側です。NCかNOのどちらかとつながります。</td><td>灯具</td></tr>
+  <tr><td>NC</td><td>コイルOFFのときCOMとつながる端子です(常時閉)。</td><td>純正の配線</td></tr>
+  <tr><td>NO</td><td>コイルONのときだけCOMとつながる端子です(常時開)。</td><td>自作回路(BTS/D4184)の出力</td></tr>
+</table>
+
+<h2>3. 使い方は3通りある</h2>
+<p>接点の使い方によって、同じリレーで3種類のことができます。このプロジェクトは3つ目の「切替」を使っています。</p>
+<div class="mini">
+  <div class="card"><h3>A. ON/OFFだけ(NO+COM)</h3>
+  <svg viewBox="0 0 260 120"><rect x="10" y="40" width="60" height="36" rx="6" fill="#fff5f5" stroke="#e03131"/><text class="pin" x="22" y="63">12V</text>
+  <path class="w" d="M70 58 H110" stroke="#e03131" stroke-width="3"/><text class="pin" x="100" y="40">NO</text>
+  <line x1="110" y1="58" x2="150" y2="38" stroke="#1c2430" stroke-width="3"/><text class="pin" x="140" y="80">COM</text>
+  <path class="w" d="M150 58 H190" stroke="#adb5bd" stroke-width="3"/><circle cx="210" cy="58" r="16" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/></svg>
+  <p>INをLOWにしたときだけランプが点きます。普通のスイッチと同じ使い方です。</p></div>
+  <div class="card"><h3>B. 止めるだけ(NC+COM)</h3>
+  <svg viewBox="0 0 260 120"><rect x="10" y="40" width="60" height="36" rx="6" fill="#fff5f5" stroke="#e03131"/><text class="pin" x="22" y="63">12V</text>
+  <path class="w" d="M70 58 H110" stroke="#e03131" stroke-width="3"/><text class="pin" x="100" y="40">NC</text>
+  <line x1="110" y1="58" x2="150" y2="58" stroke="#1c2430" stroke-width="3"/><text class="pin" x="140" y="80">COM</text>
+  <path class="w" d="M150 58 H190" stroke="#e03131" stroke-width="3"/><circle cx="210" cy="58" r="16" fill="#ffe066" stroke="#f08c00" stroke-width="2"/></svg>
+  <p>ふだんは点いていて、INをLOWにしたときだけ消えます。</p></div>
+  <div class="card"><h3>C. 切替(NC+COM+NO)</h3>
+  <svg viewBox="0 0 260 120"><rect x="6" y="10" width="62" height="30" rx="6" fill="#fff4e6" stroke="#f08c00"/><text class="pin" x="14" y="30">自作</text>
+  <rect x="6" y="78" width="62" height="30" rx="6" fill="#f3f0ff" stroke="#7048e8"/><text class="pin" x="14" y="98">純正</text>
+  <path class="w" d="M68 25 H120" stroke="#f08c00" stroke-width="3"/><path class="w" d="M68 93 H120" stroke="#7048e8" stroke-width="3"/>
+  <line x1="160" y1="59" x2="122" y2="91" stroke="#1c2430" stroke-width="3"/><text class="pin" x="150" y="45">COM</text>
+  <path class="w" d="M160 59 H196" stroke="#7048e8" stroke-width="3"/><circle cx="214" cy="59" r="16" fill="#ffe066" stroke="#f08c00" stroke-width="2"/></svg>
+  <p>ランプの電気の出どころを、純正と自作のどちらかに切り替えます。止まると純正に戻ります。</p></div>
+</div>
+
+<h2>4. 8chを並べるとこうなる</h2>
+<p>1枚の基板に、上のch1と同じ回路が8個並んでいます。入力ピンはIN1〜IN8の8本で、ESPのGPIOを8本使えば8灯を別々に切り替えられます。全17灯を切り替えるには3枚使い、残りの7chは予備になります。</p>
+<div class="card">
+<svg viewBox="0 0 1000 200" role="img" aria-label="8chの並び">
+  <rect x="10" y="20" width="980" height="170" rx="12" fill="#e9f2ff" stroke="#1971c2" stroke-width="2"/>
+  <rect x="24" y="50" width="22" height="120" fill="#ffe066" stroke="#e67700"/>
+  <text class="s" x="22" y="42">IN1〜8</text>
+  <g id="eight"></g>
+</svg>
+</div>
+
+<h2>5. GND側調光(D4184)と組み合わせる場合</h2>
+<p>GND側調光では、ランプの＋に12Vを常にかけ、ランプの−(戻り線)をD4184基板のLOADにつないでPWMで切ります。このとき純正に戻すには、＋側を純正の＋線へ、−側を純正の戻り線へ、両方とも戻す必要があります。そのため、1灯につきリレーを2ch使い、ch-Aで＋側、ch-Bで−側を切り替えます(提案・未確定)。</p>
+<p>2chのINには同じGPIO(SEL)をつなぐので、2つの接点はいつも一緒に動きます。ESPが止まるかキーをOFFにすると、両方の接点がNCに戻り、ランプは純正の＋線と戻り線だけにつながります。D4184はどこにもつながらない状態になるため、PWMが暴れても純正側には影響しません。</p>
+
+<div class="ctl">
+  <button id="l-norm" class="sel">ふだん(純正で点灯)</button>
+  <button id="l-own">SELをLOW(自作PWMへ切替)</button>
+  <button id="l-espoff">ESPが止まった</button>
+  <label style="font-size:14px;align-self:center">PWMの明るさ <input id="l-duty" type="range" min="0" max="100" value="40" style="vertical-align:middle"> <b id="l-dv">40%</b></label>
+</div>
+<div id="l-msg" style="font-size:16px;font-weight:700;min-height:1.7em"></div>
+
+<div class="card">
+<svg viewBox="0 0 1000 600" role="img" aria-label="GND側調光とリレー2chの配線図">
+  <!-- ESP -->
+  <rect x="16" y="60" width="150" height="220" rx="10" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2"/>
+  <text class="t" x="56" y="86">ESP32</text>
+  <text class="s" x="28" y="106" id="l-esptxt">動作中</text>
+  <text class="pin" x="120" y="134" text-anchor="end">3V3</text>
+  <text class="pin" x="120" y="170" text-anchor="end">SEL</text>
+  <text class="pin" x="120" y="206" text-anchor="end">PWM</text>
+  <text class="pin" x="120" y="242" text-anchor="end">GND</text>
+  <text class="s" x="28" y="268">ESP側GND(車と分離)</text>
+
+  <!-- relay module (2ch) -->
+  <rect x="250" y="40" width="300" height="300" rx="12" fill="#e9f2ff" stroke="#1971c2" stroke-width="2"/>
+  <text class="t" x="262" y="62" style="fill:#1864ab">青いリレーモジュール(2ch使用)</text>
+  <rect x="256" y="110" width="20" height="150" fill="#ffe066" stroke="#e67700"/>
+  <text class="pin" x="282" y="134">VCC</text><text class="pin" x="282" y="162">IN1</text><text class="pin" x="282" y="190">IN2</text><text class="pin" x="282" y="246">GND</text>
+  <path id="l-w3" class="w" d="M166 130 H256" stroke="#e03131" stroke-width="3"/>
+  <path id="l-wsel" class="w" d="M166 166 H220 V158 H256 M220 166 V186 H256" stroke="#2f9e44" stroke-width="3"/>
+  <path class="w" d="M166 238 H200 V242 H256" stroke="#748ffc" stroke-width="3" stroke-dasharray="6 4"/>
+
+  <!-- ch-A relay (+ side) -->
+  <rect x="340" y="80" width="120" height="100" rx="8" fill="#1c7ed6"/>
+  <text class="pin" x="350" y="100" style="fill:#fff">ch-A(＋側)</text>
+  <circle cx="440" cy="118" r="5" fill="#fff"/><circle cx="440" cy="162" r="5" fill="#fff"/><circle cx="380" cy="140" r="5" fill="#fff"/>
+  <line id="l-armA" x1="380" y1="140" x2="436" y2="160" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="470" y="86" width="36" height="96" rx="4" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="476" y="122" style="fill:#fff">NO</text><text class="pin" x="472" y="144" style="fill:#fff">COM</text><text class="pin" x="476" y="166" style="fill:#fff">NC</text>
+  <path class="w" d="M440 118 H470 M380 140 V136 H470 M440 162 H470" stroke="#fff" stroke-width="2"/>
+
+  <!-- ch-B relay (- side) -->
+  <rect x="340" y="210" width="120" height="100" rx="8" fill="#1c7ed6"/>
+  <text class="pin" x="350" y="230" style="fill:#fff">ch-B(−側)</text>
+  <circle cx="440" cy="248" r="5" fill="#fff"/><circle cx="440" cy="292" r="5" fill="#fff"/><circle cx="380" cy="270" r="5" fill="#fff"/>
+  <line id="l-armB" x1="380" y1="270" x2="436" y2="290" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="470" y="216" width="36" height="96" rx="4" fill="#4dabf7" stroke="#1864ab"/>
+  <text class="pin" x="476" y="252" style="fill:#fff">NO</text><text class="pin" x="472" y="274" style="fill:#fff">COM</text><text class="pin" x="476" y="296" style="fill:#fff">NC</text>
+  <path class="w" d="M440 248 H470 M380 270 V266 H470 M440 292 H470" stroke="#fff" stroke-width="2"/>
+  <path id="l-coil" class="w" d="M300 158 H340 M300 186 V270 H340" stroke="#adb5bd" stroke-width="2"/>
+  <text class="s" x="262" y="326">コイル電源 JD-VCC = IG 12V(省略)</text>
+
+  <!-- lamp -->
+  <rect x="800" y="150" width="180" height="120" rx="10" fill="#fff" stroke="#495057" stroke-width="2"/>
+  <circle id="l-lamp" cx="930" cy="210" r="26" fill="#dee2e6" stroke="#b08900" stroke-width="2"/>
+  <text class="t" x="812" y="174">灯具</text>
+  <text class="pin" x="812" y="200" style="fill:#d9480f">①＋</text>
+  <text class="pin" x="812" y="250" style="fill:#343a40">③−(戻り)</text>
+  <text class="s" x="812" y="290" id="l-lamptxt"></text>
+
+  <!-- COM wires to lamp -->
+  <path id="l-comA" class="w" d="M506 134 H740 V196 H800" stroke="#d9480f"/>
+  <path id="l-comB" class="w" d="M506 264 H740 V246 H800" stroke="#343a40"/>
+
+  <!-- 純正 sources (NC) -->
+  <rect x="600" y="330" width="190" height="80" rx="8" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+  <text class="t" x="612" y="354" style="fill:#5f3dc4">純正カプラーの線</text>
+  <text class="pin" x="612" y="378">純正＋(ライトSW)</text>
+  <text class="pin" x="612" y="400">純正の戻り(ボディ)</text>
+  <path id="l-ncA" class="w" d="M506 162 H560 V374 H600" stroke="#7048e8" stroke-width="3"/>
+  <path id="l-ncB" class="w" d="M506 292 H540 V396 H600" stroke="#7048e8" stroke-width="3"/>
+
+  <!-- D4184 board -->
+  <rect x="250" y="420" width="330" height="150" rx="12" fill="#fff4e6" stroke="#f08c00" stroke-width="2"/>
+  <text class="t" x="262" y="444" style="fill:#d9480f">D4184基板(GND側でPWM)</text>
+  <line x1="380" y1="452" x2="380" y2="560" stroke="#868e96" stroke-dasharray="5 5"/>
+  <text class="pin" x="262" y="490" style="fill:#2f9e44">PWM</text><text class="pin" x="262" y="530" style="fill:#4c6ef5">GND</text>
+  <text class="pin" x="400" y="480" style="fill:#d9480f">＋</text>
+  <text class="pin" x="400" y="516">LOAD</text>
+  <text class="pin" x="400" y="552">−</text>
+  <rect id="l-fet" x="470" y="500" width="60" height="26" rx="4" fill="#dee2e6" stroke="#868e96"/>
+  <text class="s" x="476" y="518" id="l-fettxt">FET OFF</text>
+  <path id="l-wpwm" class="w" d="M166 202 H200 V486 H256" stroke="#b2f2bb" stroke-width="3"/>
+  <path class="w" d="M166 246 H190 V526 H256" stroke="#748ffc" stroke-width="3" stroke-dasharray="6 4"/>
+
+  <!-- 12V常時 and battery - -->
+  <rect x="620" y="450" width="160" height="34" rx="6" fill="#fff5f5" stroke="#e03131"/>
+  <text class="pin" x="630" y="472">12V常時(ヒューズ経由)</text>
+  <rect x="620" y="530" width="160" height="34" rx="6" fill="#f1f3f5" stroke="#343a40"/>
+  <text class="pin" x="630" y="552">バッテリー−</text>
+  <path class="w" d="M620 467 H440 V476" stroke="#e03131" stroke-width="3"/>
+  <path class="w" d="M620 547 H420 V550" stroke="#343a40" stroke-width="3"/>
+  <!-- NO wires -->
+  <path id="l-noA" class="w" d="M506 118 H590 V430 H700 V450" stroke="#e03131" stroke-width="3"/>
+  <path id="l-noB" class="w" d="M506 248 H580 V512 H440" stroke="#f08c00" stroke-width="3"/>
+  <text class="s" x="596" y="428">NO-A ← 12V常時</text>
+  <text class="s" x="452" y="506">NO-B → LOAD</text>
+</svg>
+</div>
+<p>自作モードでの電気の流れは、12V常時からch-AのNOとCOMを通ってランプの①に入り、③からch-BのCOMとNOを通ってD4184のLOADへ戻ります。D4184はPWMのON時間だけLOADを−につなぐので、ON時間の長さがそのまま明るさになります。ただし、リレーの接点は調光中は動かさず、切替のときだけ動かします。</p>
+<p class="s">この2ch構成は、リレーとGND側調光を組み合わせるための提案です。現在のテスト系統(minimal-chase-8ch.html)は純正カプラーを抜いて差し替える方式で、リレーは使っていません。</p>
+
+<h2>6. 気をつけること</h2>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>JD-VCCジャンパ</td><td class="warn">黄色いジャンパは外して、VCC=3V3、JD-VCC=IG 12Vに分けてつなぎます。付けたまま12Vを入れると、3.3VのHIGHでLEDが消えきらず、リレーが切れなくなります。また、ESPの3V3に12Vが回り込む危険があります。</td></tr>
+  <tr><td>LOWでON</td><td>INをLOWにするとONになる作りです(要実物確認)。ESPのプログラムでは、ONにしたいchをLOW、OFFにしたいchをHIGHにします。</td></tr>
+  <tr><td>接点の容量</td><td>リレー1個の接点は、DC30Vで10Aまでが一般的な表記です(要実物確認)。灯具1灯は2A程度なので余裕があります。</td></tr>
+  <tr><td>コイルの消費電流</td><td>コイル1個で約30mA(12V)を使います(推定)。8個すべてONで約240mAになるため、IG 12V側のヒューズで十分まかなえます。</td></tr>
+  <tr><td>切替の回数と速さ</td><td>機械の接点が動くので、カチッと音がし、切り替えに約10msかかります。点滅や調光はリレーではなく自作回路(BTS/D4184)側で行い、リレーは「どちらの回路を使うか」を選ぶだけにします。</td></tr>
+</table>
+<p class="s">「要実物確認」と書いた項目は、届いたモジュールの印字と、3.3V GPIOでの動作をベンチで確かめてから確定します。</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = {
+  norm:   { esp:true,  in:'HIGH', ig:true,  msg:'IN1はHIGHなのでコイルは止まり、ランプは純正の配線から電気をもらいます。' },
+  own:    { esp:true,  in:'LOW',  ig:true,  msg:'IN1がLOWなのでコイルが働き、ランプは自作回路から電気をもらいます。' },
+  espoff: { esp:false, in:'—',    ig:true,  msg:'ESPから信号が来ないのでコイルは止まり、ランプは自動で純正に戻ります。' },
+  keyoff: { esp:true,  in:'LOW',  ig:false, msg:'IN1がLOWでもコイルの電源(IG 12V)がないので、接点は純正側のままです。' },
+};
+function render(k){
+  const s = S[k];
+  document.querySelectorAll('.ctl button[id^="b-"]').forEach(b=>b.classList.toggle('sel', b.id==='b-'+k));
+  const opto = s.esp && s.in==='LOW';
+  const on = opto && s.ig;
+  $('msg').textContent = s.msg;
+  $('msg').style.color = on ? 'var(--own)' : 'var(--ori)';
+  $('esptxt').textContent = s.esp ? ('動作中 / IN1 = '+s.in) : '停止(信号なし)';
+  $('w-3v3').setAttribute('stroke', s.esp ? '#e03131' : '#dee2e6');
+  $('w-in').setAttribute('stroke', s.esp ? (s.in==='LOW' ? '#2f9e44' : '#b2f2bb') : '#dee2e6');
+  $('opto').setAttribute('fill', opto ? '#ffd43b' : '#dee2e6');
+  $('w-ig').setAttribute('stroke', s.ig ? '#e03131' : '#dee2e6');
+  $('w-jd').setAttribute('stroke', s.ig ? '#e03131' : '#dee2e6');
+  $('igtxt').textContent = s.ig ? 'IG 12V(キーON) / GND' : 'IG 0V(キーOFF) / GND';
+  $('w-coil').setAttribute('stroke', on ? '#e03131' : '#adb5bd');
+  $('coil').setAttribute('fill', on ? '#ffa8a8' : '#a5d8ff');
+  $('coiltxt').textContent = on ? 'ON(磁石)' : 'OFF';
+  $('rled').setAttribute('fill', on ? '#ff6b6b' : '#495057');
+  $('arm').setAttribute('x2', 608); $('arm').setAttribute('y2', on ? 214 : 346);
+  $('w-own').setAttribute('stroke', on ? '#f08c00' : '#ffd8a8');
+  $('w-ori').setAttribute('stroke', on ? '#d0bfff' : '#7048e8');
+  $('w-com').setAttribute('stroke', on ? '#f08c00' : '#7048e8');
+  $('lamp').setAttribute('fill', '#ffe066');
+  $('lamptxt').textContent = '電気の出どころ: ' + (on ? '自作回路' : '純正');
+}
+['norm','own','espoff','keyoff'].forEach(k=>$('b-'+k).onclick=()=>render(k));
+render('norm');
+
+// 8ch overview
+const g = $('eight'); const names=['テールL','テールR','ブレーキL','ブレーキR','ウィンカーL','ウィンカーR','バックL','予備'];
+let h='';
+for(let i=0;i<8;i++){
+  const x = 80 + i*112;
+  h += `<path d="M46 ${58+i*15} H${x} V70" fill="none" stroke="#2f9e44" stroke-width="1.5"/>`;
+  h += `<rect x="${x}" y="70" width="70" height="60" rx="6" fill="#1c7ed6"/><text class="pin" x="${x+8}" y="94" style="fill:#fff">ch${i+1}</text><text class="s" x="${x+8}" y="114" style="fill:#d0ebff">リレー</text>`;
+  h += `<rect x="${x+72}" y="74" width="16" height="52" fill="#4dabf7" stroke="#1864ab"/>`;
+  h += `<text class="s" x="${x}" y="152">${names[i]}</text>`;
+}
+g.innerHTML = h;
+
+// ===== low-side section =====
+let L = 'norm', tick = 0;
+const LS = {
+  norm:   { esp:true,  sel:false, msg:'接点は両方NC。ランプの＋と戻り線は純正につながり、D4184は切り離されています。' },
+  own:    { esp:true,  sel:true,  msg:'接点は両方NO。12V常時→ランプ→D4184のLOADの順に流れ、PWMで明るさが変わります。' },
+  espoff: { esp:false, sel:false, msg:'ESPが止まったので両方の接点がNCに戻り、ランプは純正に戻ります。' },
+};
+function renderL(){
+  const s = LS[L], on = s.sel;
+  const duty = +$('l-duty').value; $('l-dv').textContent = duty+'%';
+  ['norm','own','espoff'].forEach(k=>$('l-'+k).classList.toggle('sel', k===L));
+  $('l-msg').textContent = s.msg; $('l-msg').style.color = on ? 'var(--own)' : 'var(--ori)';
+  $('l-esptxt').textContent = s.esp ? ('動作中 / SEL = '+(on?'LOW':'HIGH')) : '停止(信号なし)';
+  $('l-w3').setAttribute('stroke', s.esp ? '#e03131' : '#dee2e6');
+  $('l-wsel').setAttribute('stroke', s.esp ? (on ? '#2f9e44' : '#b2f2bb') : '#dee2e6');
+  $('l-coil').setAttribute('stroke', on ? '#e03131' : '#adb5bd');
+  $('l-armA').setAttribute('y2', on ? 120 : 160);
+  $('l-armB').setAttribute('y2', on ? 250 : 290);
+  $('l-ncA').setAttribute('stroke', on ? '#d0bfff' : '#7048e8');
+  $('l-ncB').setAttribute('stroke', on ? '#d0bfff' : '#7048e8');
+  $('l-noA').setAttribute('stroke', on ? '#e03131' : '#ffc9c9');
+  $('l-noB').setAttribute('stroke', on ? '#f08c00' : '#ffd8a8');
+  $('l-comA').setAttribute('stroke', on ? '#e03131' : '#7048e8');
+  $('l-comB').setAttribute('stroke', on ? '#f08c00' : '#7048e8');
+  $('l-lamptxt').textContent = on ? ('自作PWM '+duty+'%') : '純正で点灯';
+}
+function animL(){
+  tick = (tick + 1) % 20;
+  const s = LS[L], duty = +$('l-duty').value;
+  const pwmHigh = s.esp && (tick < duty/5);
+  $('l-wpwm').setAttribute('stroke', !s.esp ? '#dee2e6' : (pwmHigh ? '#2f9e44' : '#b2f2bb'));
+  const fetOn = s.sel && pwmHigh;
+  $('l-fet').setAttribute('fill', fetOn ? '#ffd43b' : '#dee2e6');
+  $('l-fettxt').textContent = fetOn ? 'FET ON' : 'FET OFF';
+  const lit = s.sel ? (duty>0 ? 0.25 + 0.75*duty/100 : 0) : 1;
+  $('l-lamp').setAttribute('fill', lit ? `rgba(255,212,59,${lit})` : '#dee2e6');
+}
+['norm','own','espoff'].forEach(k=>$('l-'+k).onclick=()=>{L=k;renderL();});
+$('l-duty').oninput = renderL;
+renderL(); setInterval(animL, 60);
+</script>
+<p class="s">8chの並びの灯具名は割り当ての一例です。実際の割り当ては board-layout-17ch.html を正とします。</p>
+</main></body></html>
